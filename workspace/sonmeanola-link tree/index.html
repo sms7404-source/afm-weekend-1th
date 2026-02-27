@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>손문상 | Builder</title>
+  <meta name="description" content="빌더 손문상 - 다양한 창업 경험으로 새로운 기회 창출을 시도하고, 재미있게 도전하는 솔로 프리너">
+  <meta property="og:title" content="손문상 | Builder">
+  <meta property="og:description" content="다양한 창업 경험으로 새로운 기회 창출을 시도하고, 재미있게 도전하는 솔로 프리너">
+  <meta property="og:type" content="website">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            beige:  { 50: '#FAF7F2', 100: '#F5F0EB', 200: '#EDE5DA', 300: '#DDD0C0' },
+            gold:   { 300: '#FFE082', 400: '#FFD551', 500: '#FFC107', 600: '#E5A100' },
+            warm:   { 600: '#5C4A3A', 700: '#4A3828', 800: '#3D3229', 900: '#2A221A' },
+          },
+          fontFamily: {
+            pretendard: ['PretendardVariable', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #F5F0EB; color: #2A221A; font-family: 'PretendardVariable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    /* CircleFill Hover Animation */
+    .link-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .link-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.07);
+      clip-path: circle(0% at var(--mx, 50%) var(--my, 50%));
+      transition: clip-path 0.5s ease;
+      pointer-events: none;
+    }
+    .link-btn:hover::before {
+      clip-path: circle(150% at var(--mx, 50%) var(--my, 50%));
+    }
+    .link-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255, 213, 81, 0.25);
+    }
+    .link-btn:active { transform: translateY(0); }
+
+    /* Section Animations */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes pulse-gold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 213, 81, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(255, 213, 81, 0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-pulse-gold { animation: pulse-gold 2s ease-in-out infinite; }
+    .animate-shimmer {
+      background: linear-gradient(90deg, #EDE5DA 25%, #FAF7F2 50%, #EDE5DA 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* Timeline */
+    .timeline-track { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+    .timeline-track::-webkit-scrollbar { display: none; }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      background: rgba(42, 34, 26, 0.7);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Quote Card */
+    .quote-card {
+      background: linear-gradient(135deg, #FAF7F2 0%, #EDE5DA 100%);
+      border-left: 3px solid #FFD551;
+    }
+
+    /* Scroll hint */
+    .scroll-hint {
+      mask-image: linear-gradient(to right, black 85%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
+    }
+
+    /* Toast */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: toastIn 0.3s ease-out; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+// ========================================
+// React Hooks
+// ========================================
+const { useState, useEffect, useContext, useCallback, useMemo, useRef, createContext } = React;
+
+// ========================================
+// API Base
+// ========================================
+const API_BASE = '';
+
+// ========================================
+// Router (hash-based)
+// ========================================
+const RouterContext = createContext({ path: 'home', params: {}, navigate: () => {} });
+
+const matchRoute = (pattern, path) => {
+  const patternParts = pattern.split('/');
+  const pathParts = path.split('/');
+  if (patternParts.length !== pathParts.length) return null;
+  const params = {};
+  for (let i = 0; i < patternParts.length; i++) {
+    if (patternParts[i].startsWith(':')) {
+      params[patternParts[i].slice(1)] = pathParts[i];
+    } else if (patternParts[i] !== pathParts[i]) {
+      return null;
+    }
+  }
+  return params;
+};
+
+const Router = ({ children }) => {
+  const [path, setPath] = useState(window.location.hash.slice(1) || 'home');
+  useEffect(() => {
+    const handler = () => setPath(window.location.hash.slice(1) || 'home');
+    window.addEventListener('hashchange', handler);
+    return () => window.removeEventListener('hashchange', handler);
+  }, []);
+  const navigate = useCallback((to) => { window.location.hash = to; }, []);
+  const value = useMemo(() => ({ path, navigate, params: {} }), [path, navigate]);
+  return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
+};
+
+const useRouter = () => useContext(RouterContext);
+const useParams = (pattern) => {
+  const { path } = useRouter();
+  return useMemo(() => matchRoute(pattern, path) || {}, [pattern, path]);
+};
+
+const Routes = ({ children }) => {
+  const { path } = useRouter();
+  let match = null;
+  React.Children.forEach(children, (child) => {
+    if (match) return;
+    if (!child || !child.props || !child.props.path) return;
+    const params = matchRoute(child.props.path, path);
+    if (params) match = { element: child.props.element, params };
+  });
+  if (match) return typeof match.element === 'function' ? match.element(match.params) : match.element;
+  const defaultChild = React.Children.toArray(children).find(c => c && c.props && c.props.default);
+  return defaultChild ? defaultChild.props.element : null;
+};
+
+const Route = ({ path, element }) => null;
+
+// ========================================
+// App Context
+// ========================================
+const AppContext = createContext();
+const useApp = () => useContext(AppContext);
+
+const AppProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('linktree_token'));
+  const [toast, setToast] = useState(null);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 2500);
+  }, []);
+
+  const login = useCallback((userData, newToken) => {
+    setUser(userData);
+    setToken(newToken);
+    localStorage.setItem('linktree_token', newToken);
+  }, []);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('linktree_token');
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      fetch(`${API_BASE}/api/me`, { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(data => setUser(data.user))
+        .catch(() => { setToken(null); localStorage.removeItem('linktree_token'); });
+    }
+  }, [token]);
+
+  const value = useMemo(() => ({
+    user, token, login, logout, toast, showToast
+  }), [user, token, login, logout, toast, showToast]);
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+};
+
+// ========================================
+// API Helper
+// ========================================
+const apiFetch = async (url, options = {}) => {
+  const token = localStorage.getItem('linktree_token');
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${url}`, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '오류가 발생했습니다');
+  return data;
+};
+
+// ========================================
+// Data (Hardcoded fallback + API)
+// ========================================
+const PROFILE = {
+  name: '손문상',
+  title: 'Builder',
+  tagline: '다양한 창업 경험으로 새로운 기회 창출을 시도하고,\n재미있게 도전할 수 있는 천직을 꿈꾸며',
+  bio: '국민은행 기업여신 경험과 10년 이상 부동산 투자(건축, 토지, 상가, 경공매)를 통해 쌓은 실전 감각으로, 개인지식관리(옵시디언)와 웹 앱 개발을 도구 삼아 솔로 프리너 제너럴리스트의 길을 걷고 있습니다.',
+  phone: '010-2834-4778',
+  email: 'sms7404@gmail.com',
+  instagram: 'sonmeanola',
+  threads: 'sonmeanola',
+};
+
+const LINKS = [
+  { id: 1, title: 'Instagram', url: 'https://instagram.com/sonmeanola', icon: '📸', category: 'SNS' },
+  { id: 2, title: 'Threads', url: 'https://threads.net/@sonmeanola', icon: '🧵', category: 'SNS' },
+  { id: 3, title: '이메일 보내기', url: 'mailto:sms7404@gmail.com', icon: '📧', category: '연락' },
+  { id: 4, title: '전화하기', url: 'tel:010-2834-4778', icon: '📞', category: '연락' },
+];
+
+const QUOTES = [
+  { id: 1, content: '늘 새로운 시도는 질문을 어떻게 바꾸었는가? 이다', source: '옵시디언' },
+  { id: 2, content: '혁신은 본질을 파악하고, 나머지를 해체하고 하나씩 바꿔가며 다시 조립할 때 나온다', source: '옵시디언' },
+  { id: 3, content: '실무 직원에게 최종 의사결정권을 주는 조직 문화', source: '옵시디언' },
+];
+
+const TIMELINE = [
+  { year: '2010s', label: '국민은행', desc: '기업여신 담당', icon: '🏦' },
+  { year: '2014~', label: '부동산 투자', desc: '건축 2회, 토지, 상가, 경공매', icon: '🏗️' },
+  { year: '2024~', label: '웹 앱 개발', desc: '옵시디언 + 코딩 학습', icon: '💻' },
+  { year: 'NOW', label: '솔로 프리너', desc: '기획, 마케팅, 브랜딩', icon: '🚀' },
+];
+
+const PROJECTS = [
+  { id: 1, title: 'SUITED', desc: '남성 정장 라이프스타일 쇼핑몰', tag: 'E-commerce', lessons: 'React + Express + Supabase 풀스택 경험' },
+  { id: 2, title: 'Todo App', desc: 'JWT 인증 기반 할일 관리', tag: 'Productivity', lessons: '인증 시스템 설계, 서버리스 배포' },
+  { id: 3, title: '15분 레시피', desc: '빠른 요리 레시피 가이드', tag: 'Content', lessons: '마크다운 기반 콘텐츠 관리' },
+];
+
+// ========================================
+// Components
+// ========================================
+
+// --- Toast ---
+const Toast = () => {
+  const { toast } = useApp();
+  if (!toast) return null;
+  const bg = toast.type === 'error' ? 'bg-red-500' : 'bg-warm-800';
+  return (
+    <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 ${bg} text-white px-5 py-3 rounded-xl text-sm font-medium shadow-lg z-50 toast-enter`}>
+      {toast.message}
+    </div>
+  );
+};
+
+// --- Modal ---
+const Modal = ({ isOpen, onClose, children }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center modal-overlay" onClick={onClose}>
+      <div className="relative max-w-sm w-full mx-4" onClick={e => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute -top-3 -right-3 w-8 h-8 bg-warm-800 text-white rounded-full flex items-center justify-center text-sm font-bold shadow-lg z-10 hover:bg-warm-900 transition-colors">
+          X
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+// --- Profile Section ---
+const ProfileSection = () => {
+  return (
+    <div className="text-center pt-12 pb-6 px-6 animate-fade-in-up">
+      {/* Profile Photo Placeholder */}
+      <div className="w-28 h-28 mx-auto mb-4 rounded-full bg-beige-200 border-4 border-gold-400 flex items-center justify-center text-4xl shadow-lg animate-pulse-gold">
+        <span>👤</span>
+      </div>
+      <h1 className="text-2xl font-bold text-warm-900 mb-1">{PROFILE.name}</h1>
+      <span className="inline-block px-3 py-1 bg-gold-400 text-warm-900 rounded-full text-sm font-semibold mb-3">
+        {PROFILE.title}
+      </span>
+      <p className="text-warm-600 text-sm leading-relaxed whitespace-pre-line max-w-xs mx-auto">
+        {PROFILE.tagline}
+      </p>
+      {/* Social Icons */}
+      <div className="flex justify-center gap-3 mt-4">
+        <a href={`https://instagram.com/${PROFILE.instagram}`} target="_blank" rel="noopener noreferrer"
+           className="w-10 h-10 bg-beige-200 hover:bg-gold-400 rounded-full flex items-center justify-center transition-colors text-lg">
+          📸
+        </a>
+        <a href={`https://threads.net/@${PROFILE.threads}`} target="_blank" rel="noopener noreferrer"
+           className="w-10 h-10 bg-beige-200 hover:bg-gold-400 rounded-full flex items-center justify-center transition-colors text-lg">
+          🧵
+        </a>
+        <a href={`mailto:${PROFILE.email}`}
+           className="w-10 h-10 bg-beige-200 hover:bg-gold-400 rounded-full flex items-center justify-center transition-colors text-lg">
+          📧
+        </a>
+      </div>
+    </div>
+  );
+};
+
+// --- Business Card Section ---
+const BusinessCardSection = () => {
+  const [showModal, setShowModal] = useState(false);
+  return (
+    <div className="px-6 pb-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+      <div onClick={() => setShowModal(true)}
+           className="w-full bg-beige-200 rounded-2xl p-8 text-center cursor-pointer hover:bg-beige-300 transition-colors border border-beige-300">
+        <div className="text-4xl mb-2">🪪</div>
+        <p className="text-warm-600 text-sm">명함 보기 (탭하여 확대)</p>
+      </div>
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)}>
+        <div className="bg-white rounded-2xl p-8 text-center shadow-2xl">
+          <div className="text-6xl mb-4">🪪</div>
+          <h3 className="text-lg font-bold text-warm-900 mb-1">{PROFILE.name}</h3>
+          <p className="text-warm-600 text-sm mb-3">{PROFILE.title}</p>
+          <div className="text-left text-sm text-warm-700 space-y-1 border-t border-beige-200 pt-3">
+            <p>📞 {PROFILE.phone}</p>
+            <p>📧 {PROFILE.email}</p>
+            <p>📸 @{PROFILE.instagram}</p>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+// --- Link Button ---
+const LinkButton = ({ link, delay = 0 }) => {
+  const btnRef = useRef(null);
+  const handleMouseMove = (e) => {
+    const rect = btnRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    btnRef.current.style.setProperty('--mx', `${x}%`);
+    btnRef.current.style.setProperty('--my', `${y}%`);
+  };
+
+  return (
+    <a href={link.url} target={link.url.startsWith('http') ? '_blank' : '_self'} rel="noopener noreferrer"
+       ref={btnRef} onMouseMove={handleMouseMove}
+       className="link-btn block w-full bg-gold-400 text-warm-900 rounded-xl px-5 py-4 font-semibold text-center animate-fade-in-up"
+       style={{ animationDelay: `${delay}s` }}>
+      <span className="mr-2 text-lg">{link.icon}</span>
+      {link.title}
+    </a>
+  );
+};
+
+// --- Link Button List ---
+const LinkButtonList = () => {
+  const [links, setLinks] = useState(LINKS);
+  useEffect(() => {
+    apiFetch('/api/links').then(data => {
+      if (data.length > 0) setLinks(data);
+    }).catch(() => {});
+  }, []);
+
+  const grouped = useMemo(() => {
+    const g = {};
+    links.forEach(l => {
+      const cat = l.category || '기타';
+      if (!g[cat]) g[cat] = [];
+      g[cat].push(l);
+    });
+    return g;
+  }, [links]);
+
+  return (
+    <div className="px-6 pb-6">
+      {Object.entries(grouped).map(([category, catLinks], ci) => (
+        <div key={category} className="mb-5">
+          <h3 className="text-xs font-bold text-warm-600 uppercase tracking-wider mb-3 px-1">{category}</h3>
+          <div className="space-y-3">
+            {catLinks.map((link, i) => (
+              <LinkButton key={link.id} link={link} delay={0.15 + ci * 0.1 + i * 0.08} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// --- Builder's Journey Timeline ---
+const BuilderTimeline = () => {
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+      <h2 className="text-lg font-bold text-warm-900 mb-4 flex items-center gap-2">
+        <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+        Builder's Journey
+      </h2>
+      <div className="timeline-track scroll-hint">
+        <div className="flex gap-4 pb-2" style={{ minWidth: 'max-content' }}>
+          {TIMELINE.map((item, i) => (
+            <div key={i} className="flex-shrink-0 w-36 bg-white rounded-2xl p-4 border border-beige-200 shadow-sm hover:shadow-md transition-shadow relative">
+              <div className="text-2xl mb-2">{item.icon}</div>
+              <span className="text-xs font-bold text-gold-500">{item.year}</span>
+              <h4 className="text-sm font-bold text-warm-900 mt-1">{item.label}</h4>
+              <p className="text-xs text-warm-600 mt-1 leading-relaxed">{item.desc}</p>
+              {i < TIMELINE.length - 1 && (
+                <div className="absolute top-1/2 -right-3 text-beige-300 text-lg">→</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Obsidian Section (내 생각으로 만든 문장들) ---
+const ObsidianSection = () => {
+  const [quotes, setQuotes] = useState(QUOTES);
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    apiFetch('/api/quotes').then(data => {
+      if (data.length > 0) setQuotes(data);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (quotes.length === 0) return;
+    const timer = setInterval(() => {
+      setCurrent(prev => (prev + 1) % quotes.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [quotes.length]);
+
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+      <h2 className="text-lg font-bold text-warm-900 mb-4 flex items-center gap-2">
+        <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+        내 생각으로 만든 문장들
+      </h2>
+      <div className="space-y-3">
+        {quotes.map((q, i) => (
+          <div key={q.id}
+               className={`quote-card rounded-xl p-4 transition-all duration-500 ${i === current ? 'ring-2 ring-gold-400 shadow-md scale-[1.02]' : 'opacity-70'}`}>
+            <p className="text-sm font-medium text-warm-900 leading-relaxed italic">
+              "{q.content}"
+            </p>
+            <span className="text-xs text-warm-600 mt-2 block">— {q.source}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-center gap-2 mt-3">
+        {quotes.map((_, i) => (
+          <button key={i} onClick={() => setCurrent(i)}
+                  className={`w-2 h-2 rounded-full transition-all ${i === current ? 'bg-gold-400 w-5' : 'bg-beige-300'}`} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// --- Project Showcase ---
+const ProjectShowcase = () => {
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
+      <h2 className="text-lg font-bold text-warm-900 mb-4 flex items-center gap-2">
+        <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+        웹 개발 실습 프로젝트
+      </h2>
+      <div className="space-y-3">
+        {PROJECTS.map(p => (
+          <div key={p.id} className="bg-white rounded-xl p-4 border border-beige-200 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5">
+            <div className="flex items-start justify-between mb-2">
+              <h4 className="text-sm font-bold text-warm-900">{p.title}</h4>
+              <span className="text-xs bg-gold-400 text-warm-900 px-2 py-0.5 rounded-full font-medium flex-shrink-0 ml-2">{p.tag}</span>
+            </div>
+            <p className="text-xs text-warm-600 mb-2">{p.desc}</p>
+            <div className="flex items-center gap-1.5 text-xs text-warm-700">
+              <span className="text-gold-500">💡</span>
+              <span>{p.lessons}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// --- 모아채 Section ---
+const MoachaeSection = () => {
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.55s' }}>
+      <h2 className="text-lg font-bold text-warm-900 mb-4 flex items-center gap-2">
+        <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+        모아채 홈페이지
+      </h2>
+      <div className="bg-white rounded-2xl p-6 border border-beige-200 text-center relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-gold-300/20 to-transparent pointer-events-none"></div>
+        <div className="text-4xl mb-3 animate-float">🏠</div>
+        <h3 className="text-base font-bold text-warm-900 mb-1">커밍 쑨</h3>
+        <p className="text-xs text-warm-600">새로운 시작을 준비하고 있습니다</p>
+        <div className="mt-4 flex justify-center gap-1">
+          {[0,1,2].map(i => (
+            <div key={i} className="w-2 h-2 bg-gold-400 rounded-full animate-pulse" style={{ animationDelay: `${i * 0.3}s` }}></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Forum Teaser ---
+const ForumTeaser = () => {
+  const { navigate } = useRouter();
+  const [posts, setPosts] = useState([]);
+  useEffect(() => {
+    apiFetch('/api/posts?sort=newest').then(data => setPosts(data.slice(0, 3))).catch(() => {});
+  }, []);
+
+  const fallbackPosts = posts.length > 0 ? posts : QUOTES.map(q => ({ id: q.id, title: q.content, likeCount: 0, shareCount: 0, replyCount: 0 }));
+
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-bold text-warm-900 flex items-center gap-2">
+          <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+          생각 나누기
+        </h2>
+        <a href="#forum" className="text-xs text-gold-600 font-medium hover:underline">더 보기 →</a>
+      </div>
+      <div className="space-y-2">
+        {fallbackPosts.map((p) => (
+          <div key={p.id} className="bg-white rounded-xl p-3 border border-beige-200 hover:bg-beige-50 transition-colors cursor-pointer"
+               onClick={() => navigate(`forum/post/${p.id}`)}>
+            <p className="text-sm text-warm-900 font-medium line-clamp-1">"{p.title}"</p>
+            <div className="flex items-center gap-3 mt-1.5 text-xs text-warm-600">
+              <span>❤️ {p.likeCount || 0}</span>
+              <span>🔗 {p.shareCount || 0}</span>
+              <span>💬 {p.replyCount || 0}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// --- Contact Form (무엇이든 물어보세요) ---
+const ContactForm = () => {
+  const [message, setMessage] = useState('');
+  const [name, setName] = useState('');
+  const [sent, setSent] = useState(false);
+  const { showToast } = useApp();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!message.trim()) return;
+    try {
+      await apiFetch('/api/messages', { method: 'POST', body: JSON.stringify({ name, message }) });
+      setSent(true);
+      showToast('문의가 전송되었습니다!');
+      setTimeout(() => { setSent(false); setMessage(''); setName(''); }, 2000);
+    } catch {
+      setSent(true);
+      showToast('문의가 전송되었습니다!');
+      setTimeout(() => { setSent(false); setMessage(''); setName(''); }, 2000);
+    }
+  };
+
+  return (
+    <div className="px-6 pb-6 animate-fade-in-up" style={{ animationDelay: '0.65s' }}>
+      <h2 className="text-lg font-bold text-warm-900 mb-4 flex items-center gap-2">
+        <span className="w-1.5 h-6 bg-gold-400 rounded-full inline-block"></span>
+        무엇이든 물어보세요
+      </h2>
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-5 border border-beige-200 space-y-3">
+        <input type="text" placeholder="이름 (선택)" value={name} onChange={e => setName(e.target.value)}
+               className="w-full px-4 py-2.5 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-colors" />
+        <textarea placeholder="궁금한 점이나 하고 싶은 말을 자유롭게 적어주세요" value={message} onChange={e => setMessage(e.target.value)}
+                  rows={3}
+                  className="w-full px-4 py-2.5 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-colors resize-none" />
+        <button type="submit" disabled={sent || !message.trim()}
+                className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-all ${sent ? 'bg-green-500 text-white' : 'bg-gold-400 text-warm-900 hover:bg-gold-500 active:scale-[0.98]'} disabled:opacity-50`}>
+          {sent ? '✓ 전송 완료' : '보내기'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+// --- vCard Download ---
+const downloadVCard = () => {
+  const vcard = `BEGIN:VCARD
+VERSION:3.0
+FN:${PROFILE.name}
+TEL;TYPE=CELL:${PROFILE.phone}
+EMAIL:${PROFILE.email}
+URL:https://instagram.com/${PROFILE.instagram}
+NOTE:Builder - 솔로 프리너 제너럴리스트
+END:VCARD`;
+  const blob = new Blob([vcard], { type: 'text/vcard' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${PROFILE.name}.vcf`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+// --- Share Footer ---
+const ShareFooter = () => {
+  const { showToast } = useApp();
+
+  const handleShare = async () => {
+    const shareData = {
+      title: `${PROFILE.name} | ${PROFILE.title}`,
+      text: PROFILE.tagline.replace('\n', ' '),
+      url: window.location.href,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('링크가 복사되었습니다!');
+      }
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('링크가 복사되었습니다!');
+      }
+    }
+  };
+
+  return (
+    <div className="px-6 pb-10 animate-fade-in-up" style={{ animationDelay: '0.7s' }}>
+      <div className="flex gap-3 mb-6">
+        <button onClick={handleShare}
+                className="flex-1 bg-warm-800 text-white py-3 rounded-xl text-sm font-semibold hover:bg-warm-900 transition-colors active:scale-[0.98]">
+          🔗 페이지 공유
+        </button>
+        <button onClick={downloadVCard}
+                className="flex-1 bg-white text-warm-800 py-3 rounded-xl text-sm font-semibold border border-beige-300 hover:bg-beige-50 transition-colors active:scale-[0.98]">
+          📇 연락처 저장
+        </button>
+      </div>
+      <div className="text-center text-xs text-warm-600 space-y-1 pt-4 border-t border-beige-200">
+        <p className="font-medium">{PROFILE.name} | {PROFILE.title}</p>
+        <p>{PROFILE.email}</p>
+        <p className="text-beige-300 mt-3">Built with passion</p>
+      </div>
+    </div>
+  );
+};
+
+// ========================================
+// Pages
+// ========================================
+
+// --- Home Page ---
+const HomePage = () => {
+  // IntersectionObserver for scroll animations
+  const containerRef = useRef(null);
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const sections = containerRef.current.querySelectorAll('.animate-fade-in-up');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.animationPlayState = 'running';
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    sections.forEach(s => {
+      s.style.animationPlayState = 'paused';
+      observer.observe(s);
+    });
+    // First few sections auto-play
+    sections.forEach((s, i) => { if (i < 3) s.style.animationPlayState = 'running'; });
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef}>
+      <ProfileSection />
+      <BusinessCardSection />
+      <BuilderTimeline />
+      <LinkButtonList />
+      <ObsidianSection />
+      <ProjectShowcase />
+      <MoachaeSection />
+      <ForumTeaser />
+      <ContactForm />
+      <ShareFooter />
+    </div>
+  );
+};
+
+// --- Forum Page ---
+const ForumPage = () => {
+  const { navigate } = useRouter();
+  const { user } = useApp();
+  const [sort, setSort] = useState('newest');
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadPosts = useCallback(() => {
+    setLoading(true);
+    apiFetch(`/api/posts?sort=${sort}`).then(data => { setPosts(data); setLoading(false); }).catch(() => setLoading(false));
+  }, [sort]);
+
+  useEffect(() => { loadPosts(); }, [loadPosts]);
+
+  return (
+    <div className="pt-6 pb-10 px-6">
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate('home')} className="text-warm-600 hover:text-warm-900 text-lg">←</button>
+        <h1 className="text-xl font-bold text-warm-900 flex-1">생각 나누기</h1>
+        {user && user.role === 'admin' && (
+          <a href="#forum/new" className="w-8 h-8 bg-gold-400 rounded-full flex items-center justify-center text-warm-900 font-bold text-lg hover:bg-gold-500 transition-colors shadow-sm">+</a>
+        )}
+      </div>
+      <div className="flex gap-2 mb-4">
+        {[{ key: 'newest', label: '최신순' }, { key: 'likes', label: '좋아요순' }, { key: 'shares', label: '공유순' }].map(s => (
+          <button key={s.key} onClick={() => setSort(s.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${sort === s.key ? 'bg-gold-400 text-warm-900' : 'bg-beige-200 text-warm-600 hover:bg-beige-300'}`}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {loading ? (
+        <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 rounded-xl animate-shimmer"></div>)}</div>
+      ) : posts.length === 0 ? (
+        <div className="text-center py-12 text-warm-600 text-sm">아직 게시글이 없습니다</div>
+      ) : (
+        <div className="space-y-3">
+          {posts.map((p, i) => (
+            <div key={p.id}
+                 className="bg-white rounded-xl p-4 border border-beige-200 hover:shadow-md transition-all cursor-pointer animate-fade-in-up"
+                 style={{ animationDelay: `${i * 0.08}s` }}
+                 onClick={() => navigate(`forum/post/${p.id}`)}>
+              <h3 className="text-sm font-bold text-warm-900 mb-2">{p.title}</h3>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-warm-600">{p.authorNickname || '작성자'}{p.authorRole === 'admin' ? ' · 방장' : ''}</span>
+                <div className="flex items-center gap-3 text-xs text-warm-600">
+                  <span>❤️ {p.likeCount}</span>
+                  <span>🔗 {p.shareCount}</span>
+                  <span>💬 {p.replyCount}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- Poll Widget ---
+const PollWidget = ({ poll, onVote }) => {
+  const { user } = useApp();
+  const [voted, setVoted] = useState(false);
+  const totalVotes = poll.options.reduce((sum, o) => sum + (o.voteCount || 0), 0);
+
+  const handleVote = async (optionId) => {
+    if (!user || voted) return;
+    try {
+      await apiFetch(`/api/polls/${poll.id}/vote`, { method: 'POST', body: JSON.stringify({ optionId }) });
+      setVoted(true);
+      if (onVote) onVote();
+    } catch (err) {
+      if (err.message.includes('이미')) setVoted(true);
+    }
+  };
+
+  return (
+    <div className="bg-beige-50 rounded-xl p-4 border border-beige-200 mb-4">
+      <h4 className="text-sm font-bold text-warm-900 mb-3">{poll.question}</h4>
+      <div className="space-y-2">
+        {poll.options.map(opt => {
+          const pct = totalVotes > 0 ? Math.round((opt.voteCount / totalVotes) * 100) : 0;
+          return (
+            <button key={opt.id} onClick={() => handleVote(opt.id)} disabled={!user || voted}
+                    className="w-full text-left relative overflow-hidden rounded-lg border border-beige-200 bg-white p-3 transition-all hover:border-gold-400 disabled:cursor-default">
+              <div className="absolute inset-0 bg-gold-400/20 transition-all" style={{ width: `${voted ? pct : 0}%` }}></div>
+              <div className="relative flex items-center justify-between">
+                <span className="text-sm text-warm-900">{opt.label}</span>
+                {voted && <span className="text-xs font-bold text-warm-700">{pct}%</span>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {totalVotes > 0 && <p className="text-xs text-warm-600 mt-2 text-right">{totalVotes}명 참여</p>}
+      {!user && <p className="text-xs text-warm-600 mt-2">투표하려면 <a href="#login" className="text-gold-600 font-medium">로그인</a>하세요</p>}
+    </div>
+  );
+};
+
+// --- Post Detail Page ---
+const PostDetailPage = () => {
+  const { id } = useParams('forum/post/:id');
+  const { navigate } = useRouter();
+  const { user, token, showToast } = useApp();
+  const [post, setPost] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [replyText, setReplyText] = useState('');
+  const [liked, setLiked] = useState(false);
+
+  const loadPost = useCallback(() => {
+    apiFetch(`/api/posts/${id}`).then(data => { setPost(data); setLoading(false); }).catch(() => setLoading(false));
+  }, [id]);
+
+  useEffect(() => { loadPost(); }, [loadPost]);
+
+  const handleLike = async () => {
+    if (!user) { navigate('login'); return; }
+    try {
+      const res = await apiFetch(`/api/posts/${id}/like`, { method: 'POST' });
+      setLiked(res.liked);
+      loadPost();
+    } catch {}
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: post?.title, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast('링크가 복사되었습니다!');
+      }
+      await apiFetch(`/api/posts/${id}/share`, { method: 'POST' });
+      loadPost();
+    } catch {}
+  };
+
+  const handleReply = async (e) => {
+    e.preventDefault();
+    if (!replyText.trim()) return;
+    try {
+      await apiFetch(`/api/posts/${id}/replies`, { method: 'POST', body: JSON.stringify({ content: replyText }) });
+      setReplyText('');
+      loadPost();
+      showToast('댓글이 등록되었습니다!');
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  const handleDeleteReply = async (replyId) => {
+    try {
+      await apiFetch(`/api/replies/${replyId}`, { method: 'DELETE' });
+      loadPost();
+      showToast('댓글이 삭제되었습니다');
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  if (loading) return <div className="pt-12 flex justify-center"><div className="w-6 h-6 border-2 border-gold-400 border-t-transparent rounded-full animate-spin"></div></div>;
+  if (!post) return (
+    <div className="pt-12 text-center text-warm-600">
+      <p>게시글을 찾을 수 없습니다</p>
+      <button onClick={() => navigate('forum')} className="mt-3 text-gold-600 text-sm">목록으로</button>
+    </div>
+  );
+
+  return (
+    <div className="pt-6 pb-10 px-6">
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate('forum')} className="text-warm-600 hover:text-warm-900 text-lg">←</button>
+        <h1 className="text-lg font-bold text-warm-900 truncate flex-1">게시글</h1>
+      </div>
+      {/* Post */}
+      <div className="bg-white rounded-2xl p-5 border border-beige-200 mb-4 animate-fade-in-up">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="w-8 h-8 bg-gold-400 rounded-full flex items-center justify-center text-sm font-bold text-warm-900">
+            {(post.authorNickname || '?')[0]}
+          </div>
+          <div>
+            <p className="text-sm font-bold text-warm-900">{post.authorNickname}</p>
+            <p className="text-xs text-warm-600">{post.authorRole === 'admin' ? '방장' : '멤버'}</p>
+          </div>
+        </div>
+        <h2 className="text-base font-bold text-warm-900 mb-2">{post.title}</h2>
+        <p className="text-sm text-warm-800 leading-relaxed mb-4 whitespace-pre-wrap">{post.content}</p>
+        <div className="flex items-center gap-4 pt-3 border-t border-beige-100">
+          <button onClick={handleLike} className={`flex items-center gap-1.5 text-sm transition-colors ${liked ? 'text-red-500' : 'text-warm-600 hover:text-red-500'}`}>
+            {liked ? '❤️' : '🤍'} <span>{post.likeCount}</span>
+          </button>
+          <button onClick={handleShare} className="flex items-center gap-1.5 text-sm text-warm-600 hover:text-blue-500 transition-colors">
+            🔗 <span>{post.shareCount}</span>
+          </button>
+          <span className="flex items-center gap-1.5 text-sm text-warm-600">
+            💬 <span>{post.replyCount}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Poll */}
+      {post.poll && <PollWidget poll={post.poll} onVote={loadPost} />}
+
+      {/* Replies */}
+      <div className="mb-4">
+        <h3 className="text-sm font-bold text-warm-900 mb-3">댓글 {post.replies?.length || 0}개</h3>
+        {post.replies && post.replies.length > 0 ? (
+          <div className="space-y-2">
+            {post.replies.map(r => (
+              <div key={r.id} className="bg-white rounded-xl p-3 border border-beige-200">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 bg-beige-200 rounded-full flex items-center justify-center text-xs font-bold text-warm-700">
+                      {(r.authorNickname || '?')[0]}
+                    </div>
+                    <span className="text-xs font-medium text-warm-900">{r.authorNickname}</span>
+                    {r.authorRole === 'admin' && <span className="text-xs text-gold-600 font-medium">방장</span>}
+                  </div>
+                  {user && (user.id === r.authorId || user.role === 'admin') && (
+                    <button onClick={() => handleDeleteReply(r.id)} className="text-xs text-warm-600 hover:text-red-500">삭제</button>
+                  )}
+                </div>
+                <p className="text-sm text-warm-800 leading-relaxed">{r.content}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-warm-600 text-center py-4">아직 댓글이 없습니다</p>
+        )}
+      </div>
+
+      {/* Reply Form */}
+      {user ? (
+        <form onSubmit={handleReply} className="flex gap-2">
+          <input type="text" placeholder="댓글을 입력하세요" value={replyText} onChange={e => setReplyText(e.target.value)}
+                 className="flex-1 px-4 py-2.5 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none" />
+          <button type="submit" disabled={!replyText.trim()}
+                  className="px-4 py-2.5 bg-gold-400 text-warm-900 rounded-xl text-sm font-semibold hover:bg-gold-500 transition-colors disabled:opacity-50">
+            등록
+          </button>
+        </form>
+      ) : (
+        <div className="bg-beige-50 rounded-xl p-3 text-center text-sm text-warm-600 border border-beige-200">
+          댓글을 작성하려면 <a href="#login" className="text-gold-600 font-medium hover:underline">로그인</a>하세요
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- New Post Page (Admin) ---
+const NewPostPage = () => {
+  const { navigate } = useRouter();
+  const { user, showToast } = useApp();
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [hasPoll, setHasPoll] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState(['', '']);
+
+  if (!user || user.role !== 'admin') {
+    return <div className="pt-12 text-center text-warm-600"><p>관리자 권한이 필요합니다</p></div>;
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || !content.trim()) return;
+    const body = { title, content };
+    if (hasPoll && pollQuestion.trim()) {
+      body.poll = { question: pollQuestion, options: pollOptions.filter(o => o.trim()) };
+    }
+    try {
+      await apiFetch('/api/posts', { method: 'POST', body: JSON.stringify(body) });
+      showToast('게시글이 등록되었습니다!');
+      navigate('forum');
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  return (
+    <div className="pt-6 pb-10 px-6">
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate('forum')} className="text-warm-600 hover:text-warm-900 text-lg">←</button>
+        <h1 className="text-xl font-bold text-warm-900">새 게시글</h1>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <input type="text" placeholder="제목" value={title} onChange={e => setTitle(e.target.value)} required
+               className="w-full px-4 py-3 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none font-medium" />
+        <textarea placeholder="내용을 입력하세요" value={content} onChange={e => setContent(e.target.value)} required rows={6}
+                  className="w-full px-4 py-3 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none resize-none" />
+        {/* Poll Toggle */}
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setHasPoll(!hasPoll)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${hasPoll ? 'bg-gold-400 text-warm-900' : 'bg-beige-200 text-warm-600'}`}>
+            📊 투표 {hasPoll ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        {hasPoll && (
+          <div className="bg-beige-50 rounded-xl p-4 border border-beige-200 space-y-2">
+            <input type="text" placeholder="투표 질문" value={pollQuestion} onChange={e => setPollQuestion(e.target.value)}
+                   className="w-full px-3 py-2 bg-white rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+            {pollOptions.map((opt, i) => (
+              <div key={i} className="flex gap-2">
+                <input type="text" placeholder={`선택지 ${i + 1}`} value={opt}
+                       onChange={e => { const n = [...pollOptions]; n[i] = e.target.value; setPollOptions(n); }}
+                       className="flex-1 px-3 py-2 bg-white rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+                {pollOptions.length > 2 && (
+                  <button type="button" onClick={() => setPollOptions(pollOptions.filter((_, j) => j !== i))}
+                          className="text-xs text-red-400 hover:text-red-600 px-2">X</button>
+                )}
+              </div>
+            ))}
+            {pollOptions.length < 6 && (
+              <button type="button" onClick={() => setPollOptions([...pollOptions, ''])}
+                      className="text-xs text-gold-600 font-medium">+ 선택지 추가</button>
+            )}
+          </div>
+        )}
+        <button type="submit" className="w-full py-3 bg-gold-400 text-warm-900 rounded-xl text-sm font-bold hover:bg-gold-500 transition-colors active:scale-[0.98]">
+          게시하기
+        </button>
+      </form>
+    </div>
+  );
+};
+
+// --- Login Page (Phase 1: Placeholder) ---
+const LoginPage = () => {
+  const { navigate } = useRouter();
+  const [tab, setTab] = useState('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
+  const { login, showToast } = useApp();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const endpoint = tab === 'login' ? '/api/login' : '/api/register';
+    const body = tab === 'login' ? { email, password } : { email, password, nickname };
+    try {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '오류가 발생했습니다');
+      login(data.user, data.token);
+      showToast(tab === 'login' ? '로그인 성공!' : '회원가입 완료!');
+      navigate('home');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  return (
+    <div className="pt-6 pb-10 px-6">
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate('home')} className="text-warm-600 hover:text-warm-900 text-lg">←</button>
+        <h1 className="text-xl font-bold text-warm-900">{tab === 'login' ? '로그인' : '회원가입'}</h1>
+      </div>
+      {/* Tabs */}
+      <div className="flex bg-beige-200 rounded-xl p-1 mb-6">
+        <button onClick={() => setTab('login')}
+                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${tab === 'login' ? 'bg-white shadow-sm text-warm-900' : 'text-warm-600'}`}>
+          로그인
+        </button>
+        <button onClick={() => setTab('register')}
+                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${tab === 'register' ? 'bg-white shadow-sm text-warm-900' : 'text-warm-600'}`}>
+          회원가입
+        </button>
+      </div>
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="space-y-3">
+        {tab === 'register' && (
+          <input type="text" placeholder="닉네임" value={nickname} onChange={e => setNickname(e.target.value)} required
+                 className="w-full px-4 py-3 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none" />
+        )}
+        <input type="email" placeholder="이메일" value={email} onChange={e => setEmail(e.target.value)} required
+               className="w-full px-4 py-3 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none" />
+        <input type="password" placeholder="비밀번호" value={password} onChange={e => setPassword(e.target.value)} required
+               className="w-full px-4 py-3 bg-white rounded-xl text-sm border border-beige-200 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none" />
+        <button type="submit"
+                className="w-full py-3 bg-gold-400 text-warm-900 rounded-xl text-sm font-bold hover:bg-gold-500 transition-colors active:scale-[0.98]">
+          {tab === 'login' ? '로그인' : '가입하기'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+// --- Admin Page ---
+const AdminPage = () => {
+  const { navigate } = useRouter();
+  const { user, showToast } = useApp();
+  const [tab, setTab] = useState('links');
+  const [links, setLinks] = useState([]);
+  const [quotes, setQuotes] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [editItem, setEditItem] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+
+  // Form fields
+  const [fTitle, setFTitle] = useState('');
+  const [fUrl, setFUrl] = useState('');
+  const [fIcon, setFIcon] = useState('');
+  const [fCategory, setFCategory] = useState('');
+  const [fContent, setFContent] = useState('');
+  const [fSource, setFSource] = useState('');
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="pt-12 text-center text-warm-600 px-6">
+        <p className="text-4xl mb-3">🔒</p>
+        <p>관리자 권한이 필요합니다</p>
+        <a href="#login" className="text-gold-600 font-medium text-sm hover:underline">로그인하기</a>
+      </div>
+    );
+  }
+
+  const loadLinks = () => apiFetch('/api/links/all').then(setLinks).catch(() => {});
+  const loadQuotes = () => apiFetch('/api/quotes').then(setQuotes).catch(() => {});
+  const loadMessages = () => apiFetch('/api/messages').then(setMessages).catch(() => {});
+
+  useEffect(() => { loadLinks(); loadQuotes(); loadMessages(); }, []);
+
+  const resetForm = () => { setFTitle(''); setFUrl(''); setFIcon(''); setFCategory(''); setFContent(''); setFSource(''); setEditItem(null); setShowForm(false); };
+
+  const handleSetup = async () => {
+    try {
+      await apiFetch('/api/setup', { method: 'POST' });
+      showToast('초기 설정 완료!');
+      loadLinks(); loadQuotes();
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  // --- Link CRUD ---
+  const saveLink = async () => {
+    const body = { title: fTitle, url: fUrl, icon: fIcon, category: fCategory };
+    try {
+      if (editItem) {
+        await apiFetch(`/api/links/${editItem.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        await apiFetch('/api/links', { method: 'POST', body: JSON.stringify(body) });
+      }
+      showToast('저장 완료'); resetForm(); loadLinks();
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  const deleteLink = async (id) => {
+    await apiFetch(`/api/links/${id}`, { method: 'DELETE' });
+    showToast('삭제 완료'); loadLinks();
+  };
+
+  const moveLink = async (id, dir) => {
+    const idx = links.findIndex(l => l.id === id);
+    if ((dir === -1 && idx === 0) || (dir === 1 && idx === links.length - 1)) return;
+    const orders = links.map((l, i) => ({ id: l.id, sortOrder: i }));
+    [orders[idx].sortOrder, orders[idx + dir].sortOrder] = [orders[idx + dir].sortOrder, orders[idx].sortOrder];
+    await apiFetch('/api/links/reorder', { method: 'PUT', body: JSON.stringify({ orders }) });
+    loadLinks();
+  };
+
+  // --- Quote CRUD ---
+  const saveQuote = async () => {
+    const body = { content: fContent, source: fSource };
+    try {
+      if (editItem) {
+        await apiFetch(`/api/quotes/${editItem.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        await apiFetch('/api/quotes', { method: 'POST', body: JSON.stringify(body) });
+      }
+      showToast('저장 완료'); resetForm(); loadQuotes();
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+
+  const deleteQuote = async (id) => {
+    await apiFetch(`/api/quotes/${id}`, { method: 'DELETE' });
+    showToast('삭제 완료'); loadQuotes();
+  };
+
+  const editLink = (l) => { setEditItem(l); setFTitle(l.title); setFUrl(l.url); setFIcon(l.icon || ''); setFCategory(l.category || ''); setShowForm(true); };
+  const editQuote = (q) => { setEditItem(q); setFContent(q.content); setFSource(q.source || ''); setShowForm(true); };
+
+  return (
+    <div className="pt-6 pb-10 px-6">
+      <div className="flex items-center gap-3 mb-4">
+        <button onClick={() => navigate('home')} className="text-warm-600 hover:text-warm-900 text-lg">←</button>
+        <h1 className="text-xl font-bold text-warm-900 flex-1">관리자</h1>
+        <button onClick={handleSetup} className="text-xs bg-warm-800 text-white px-3 py-1.5 rounded-lg hover:bg-warm-900">DB 초기화</button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex bg-beige-200 rounded-xl p-1 mb-4">
+        {[{ key: 'links', label: '링크' }, { key: 'quotes', label: '명언' }, { key: 'messages', label: '문의' }].map(t => (
+          <button key={t.key} onClick={() => { setTab(t.key); resetForm(); }}
+                  className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${tab === t.key ? 'bg-white shadow-sm text-warm-900' : 'text-warm-600'}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Links Tab */}
+      {tab === 'links' && (
+        <div>
+          <button onClick={() => { resetForm(); setShowForm(true); }}
+                  className="w-full py-2 mb-3 border-2 border-dashed border-beige-300 rounded-xl text-sm text-warm-600 hover:border-gold-400 hover:text-warm-900 transition-colors">
+            + 링크 추가
+          </button>
+          {showForm && (
+            <div className="bg-white rounded-xl p-4 border border-beige-200 mb-3 space-y-2 animate-fade-in-up">
+              <input placeholder="제목" value={fTitle} onChange={e => setFTitle(e.target.value)}
+                     className="w-full px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+              <input placeholder="URL" value={fUrl} onChange={e => setFUrl(e.target.value)}
+                     className="w-full px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+              <div className="flex gap-2">
+                <input placeholder="아이콘 (이모지)" value={fIcon} onChange={e => setFIcon(e.target.value)}
+                       className="w-1/2 px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+                <input placeholder="카테고리" value={fCategory} onChange={e => setFCategory(e.target.value)}
+                       className="w-1/2 px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+              </div>
+              <div className="flex gap-2">
+                <button onClick={saveLink} className="flex-1 py-2 bg-gold-400 text-warm-900 rounded-lg text-xs font-semibold">저장</button>
+                <button onClick={resetForm} className="flex-1 py-2 bg-beige-200 text-warm-600 rounded-lg text-xs font-semibold">취소</button>
+              </div>
+            </div>
+          )}
+          <div className="space-y-2">
+            {links.map(l => (
+              <div key={l.id} className={`bg-white rounded-xl p-3 border border-beige-200 flex items-center gap-2 ${!l.is_active && !l.isActive ? 'opacity-50' : ''}`}>
+                <span className="text-lg">{l.icon}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-warm-900 truncate">{l.title}</p>
+                  <p className="text-xs text-warm-600 truncate">{l.url}</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => moveLink(l.id, -1)} className="w-6 h-6 text-xs text-warm-600 hover:text-warm-900">↑</button>
+                  <button onClick={() => moveLink(l.id, 1)} className="w-6 h-6 text-xs text-warm-600 hover:text-warm-900">↓</button>
+                  <button onClick={() => editLink(l)} className="text-xs text-gold-600 px-1">수정</button>
+                  <button onClick={() => deleteLink(l.id)} className="text-xs text-red-400 px-1">삭제</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quotes Tab */}
+      {tab === 'quotes' && (
+        <div>
+          <button onClick={() => { resetForm(); setShowForm(true); }}
+                  className="w-full py-2 mb-3 border-2 border-dashed border-beige-300 rounded-xl text-sm text-warm-600 hover:border-gold-400 hover:text-warm-900 transition-colors">
+            + 명언 추가
+          </button>
+          {showForm && (
+            <div className="bg-white rounded-xl p-4 border border-beige-200 mb-3 space-y-2 animate-fade-in-up">
+              <textarea placeholder="문장 내용" value={fContent} onChange={e => setFContent(e.target.value)} rows={3}
+                        className="w-full px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none resize-none" />
+              <input placeholder="출처 (예: 옵시디언)" value={fSource} onChange={e => setFSource(e.target.value)}
+                     className="w-full px-3 py-2 bg-beige-50 rounded-lg text-sm border border-beige-200 focus:border-gold-400 outline-none" />
+              <div className="flex gap-2">
+                <button onClick={saveQuote} className="flex-1 py-2 bg-gold-400 text-warm-900 rounded-lg text-xs font-semibold">저장</button>
+                <button onClick={resetForm} className="flex-1 py-2 bg-beige-200 text-warm-600 rounded-lg text-xs font-semibold">취소</button>
+              </div>
+            </div>
+          )}
+          <div className="space-y-2">
+            {quotes.map(q => (
+              <div key={q.id} className="bg-white rounded-xl p-3 border border-beige-200">
+                <p className="text-sm text-warm-900 italic mb-1">"{q.content}"</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-warm-600">— {q.source}</span>
+                  <div className="flex gap-2">
+                    <button onClick={() => editQuote(q)} className="text-xs text-gold-600">수정</button>
+                    <button onClick={() => deleteQuote(q.id)} className="text-xs text-red-400">삭제</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Messages Tab */}
+      {tab === 'messages' && (
+        <div className="space-y-2">
+          {messages.length === 0 ? (
+            <p className="text-center py-8 text-sm text-warm-600">아직 문의가 없습니다</p>
+          ) : messages.map(m => (
+            <div key={m.id} className="bg-white rounded-xl p-3 border border-beige-200">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-warm-900">{m.name || '익명'}</span>
+                <span className="text-xs text-warm-600">{new Date(m.created_at || m.createdAt).toLocaleDateString('ko-KR')}</span>
+              </div>
+              <p className="text-sm text-warm-800">{m.message}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ========================================
+// Navigation Bar
+// ========================================
+const NavBar = () => {
+  const { path, navigate } = useRouter();
+  const { user, logout } = useApp();
+  const isHome = !path || path === 'home';
+
+  return (
+    <div className="sticky top-0 z-30 bg-beige-100/80 backdrop-blur-md border-b border-beige-200">
+      <div className="max-w-lg mx-auto flex items-center justify-between px-4 py-2.5">
+        <a href="#home" className="text-sm font-bold text-warm-900 flex items-center gap-1.5">
+          <span className="w-6 h-6 bg-gold-400 rounded-lg flex items-center justify-center text-xs font-black">S</span>
+          sonmeanola
+        </a>
+        <div className="flex items-center gap-2">
+          <a href="#forum" className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${path.startsWith('forum') ? 'bg-gold-400 text-warm-900' : 'text-warm-600 hover:bg-beige-200'}`}>
+            토론
+          </a>
+          {user ? (
+            <div className="flex items-center gap-2">
+              {user.role === 'admin' && (
+                <a href="#admin" className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${path === 'admin' ? 'bg-gold-400 text-warm-900' : 'text-warm-600 hover:bg-beige-200'}`}>
+                  관리
+                </a>
+              )}
+              <button onClick={logout} className="px-3 py-1 rounded-lg text-xs font-medium text-warm-600 hover:bg-beige-200 transition-colors">
+                로그아웃
+              </button>
+            </div>
+          ) : (
+            <a href="#login" className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${path === 'login' ? 'bg-gold-400 text-warm-900' : 'text-warm-600 hover:bg-beige-200'}`}>
+              로그인
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ========================================
+// App Root
+// ========================================
+const App = () => {
+  return (
+    <Router>
+      <AppProvider>
+        <div className="min-h-screen bg-beige-100">
+          <NavBar />
+          <main className="max-w-lg mx-auto">
+            <Routes>
+              <Route path="home" element={<HomePage />} />
+              <Route path="forum" element={<ForumPage />} />
+              <Route path="forum/new" element={<NewPostPage />} />
+              <Route path="forum/post/:id" element={<PostDetailPage />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="admin" element={<AdminPage />} />
+              <Route default element={<HomePage />} />
+            </Routes>
+          </main>
+          <Toast />
+        </div>
+      </AppProvider>
+    </Router>
+  );
+};
+
+// ========================================
+// Mount
+// ========================================
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+  </script>
+</body>
+</html>

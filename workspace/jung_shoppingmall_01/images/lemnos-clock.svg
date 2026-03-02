@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F5F5F5"/>
+  <g><circle cx="200" cy="190" r="55" fill="white" stroke="#555" stroke-width="3"/>
+           <circle cx="200" cy="190" r="50" fill="white" stroke="#888" stroke-width="1"/>
+           <line x1="200" y1="190" x2="200" y2="155" stroke="#333" stroke-width="2.5" stroke-linecap="round"/>
+           <line x1="200" y1="190" x2="225" y2="200" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+           <circle cx="200" cy="190" r="3" fill="#333"/>
+           <text x="200" y="152" text-anchor="middle" font-size="7" fill="#888">12</text>
+           <text x="238" y="194" text-anchor="middle" font-size="7" fill="#888">3</text>
+           <text x="200" y="236" text-anchor="middle" font-size="7" fill="#888">6</text>
+           <text x="162" y="194" text-anchor="middle" font-size="7" fill="#888">9</text></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#555" font-weight="400">時計</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#555" opacity="0.6">레무노스 벽시계</text>
+</svg>

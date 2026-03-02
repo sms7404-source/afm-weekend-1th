@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFF8EE"/>
+  <g><rect x="170" y="175" width="60" height="65" rx="4" fill="rgba(255,250,230,0.7)" stroke="#C8B488" stroke-width="2"/>
+           <ellipse cx="200" cy="175" rx="32" ry="8" fill="#F5E8D0" stroke="#C8B488" stroke-width="1.5"/>
+           <rect x="175" y="185" width="50" height="45" fill="#F5DCA8" opacity="0.5"/>
+           <line x1="200" y1="168" x2="200" y2="155" stroke="#C8A040" stroke-width="1.5"/>
+           <ellipse cx="200" cy="152" rx="4" ry="7" fill="#F8C848" opacity="0.8"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#B8944A" font-weight="400">キャンドル</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#B8944A" opacity="0.6">아로마 캔들</text>
+</svg>

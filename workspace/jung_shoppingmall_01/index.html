@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JUNG (정) - 일본 생활용품 직수입</title>
+
+  <!-- OG Meta Tags -->
+  <meta property="og:title" content="JUNG (정) - 일본 생활용품 직수입">
+  <meta property="og:description" content="엄선된 일본 생활용품을 직수입합니다. 주방, 욕실, 문구, 인테리어 용품을 만나보세요.">
+  <meta property="og:image" content="https://placehold.co/1200x630/f5f5f0/333?text=JUNG+%E6%AD%A3">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://js.tosspayments.com/v2/standard"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            warm: { 50: '#fafaf5', 100: '#f5f5f0', 200: '#ebebdf', 300: '#d4d4c8', 400: '#a3a393', 500: '#737363', 600: '#525244', 700: '#3d3d32', 800: '#2a2a22', 900: '#1a1a15' },
+            accent: { light: '#a6916f', DEFAULT: '#8b7355', dark: '#6b5840' }
+          },
+          fontFamily: {
+            sans: ['Noto Sans KR', 'sans-serif'],
+            serif: ['Noto Serif JP', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #fafaf5; color: #2a2a22; font-family: 'Noto Sans KR', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #f5f5f0; }
+    ::-webkit-scrollbar-thumb { background: #d4d4c8; border-radius: 3px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+    .animate-spin-slow { animation: spin 1s linear infinite; }
+    .animate-shimmer { background: linear-gradient(90deg, #ebebdf 25%, #f5f5f0 50%, #ebebdf 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    input:focus, select:focus, textarea:focus { outline: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+const { useState, useEffect, useContext, useCallback, useMemo, useRef, createContext } = React;
+
+const API_BASE = '';
+const TOSS_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
+
+// ========================================
+// Utilities
+// ========================================
+const formatPrice = (p) => p == null ? '0' : Number(p).toLocaleString('ko-KR');
+const generateId = () => Math.random().toString(36).substr(2, 9);
+
+const serverCartToClient = (row) => ({
+  product_id: row.product_id, name: row.name, name_jp: row.name_jp,
+  price: row.price, image_url: row.image_url, quantity: row.quantity,
+  cartId: row.id, stock: row.stock,
+});
+
+const apiFetch = async (url, options = {}) => {
+  const token = localStorage.getItem('jung_token');
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API_BASE + url, { ...options, headers });
+  return res.json();
+};
+
+const CATEGORIES = [
+  { key: 'all', label: '전체', labelJp: 'すべて' },
+  { key: 'kitchen', label: '주방', labelJp: 'キッチン' },
+  { key: 'bath', label: '욕실·세탁', labelJp: 'バス·ランドリー' },
+  { key: 'stationery', label: '문구', labelJp: '文具' },
+  { key: 'interior', label: '인테리어', labelJp: 'インテリア' },
+];
+
+// ========================================
+// Design System
+// ========================================
+const Button = ({ children, variant = 'primary', size = 'md', disabled, onClick, className = '', type = 'button', ...props }) => {
+  const variants = {
+    primary: 'bg-accent text-white hover:bg-accent-dark active:bg-accent-dark',
+    secondary: 'bg-warm-200 text-warm-800 hover:bg-warm-300',
+    ghost: 'bg-transparent text-warm-600 hover:text-warm-800 hover:bg-warm-100',
+    danger: 'bg-red-500 text-white hover:bg-red-600',
+    outline: 'bg-transparent text-accent border border-accent hover:bg-accent hover:text-white',
+  };
+  const sizes = { sm: 'px-3 py-1.5 text-xs rounded', md: 'px-5 py-2.5 text-sm rounded-md', lg: 'px-8 py-3.5 text-base rounded-md' };
+  return (
+    <button type={type} onClick={onClick} disabled={disabled}
+      className={`font-medium transition-all duration-200 inline-flex items-center justify-center ${variants[variant]} ${sizes[size]} ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const Input = ({ label, type = 'text', value, onChange, placeholder, error, required, className = '', ...props }) => (
+  <div className={`w-full ${className}`}>
+    {label && <label className="block text-sm font-medium text-warm-700 mb-1.5">{label}{required && <span className="text-red-400 ml-0.5">*</span>}</label>}
+    <input type={type} value={value} onChange={onChange} placeholder={placeholder} required={required}
+      className={`w-full px-4 py-3 bg-white border ${error ? 'border-red-400' : 'border-warm-300'} rounded-md text-warm-800 placeholder-warm-400 focus:border-accent focus:ring-1 focus:ring-accent/30 transition-colors`} {...props} />
+    {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+  </div>
+);
+
+const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
+  if (!isOpen) return null;
+  const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-2xl' };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div className={`relative bg-white rounded-xl p-6 w-full ${sizes[size]} animate-fade-in shadow-xl max-h-[90vh] overflow-y-auto`} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-warm-900">{title}</h3>
+          <button onClick={onClose} className="text-warm-400 hover:text-warm-700 p-1">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+const Badge = ({ children, variant = 'default', className = '' }) => {
+  const v = { default: 'bg-warm-200 text-warm-600', new: 'bg-emerald-100 text-emerald-700', best: 'bg-rose-100 text-rose-700', stock: 'bg-amber-100 text-amber-700' };
+  return <span className={`inline-block px-2 py-0.5 text-[10px] font-bold tracking-wider rounded ${v[variant]} ${className}`}>{children}</span>;
+};
+
+const Spinner = ({ size = 'md' }) => {
+  const s = { sm: 'w-4 h-4', md: 'w-8 h-8', lg: 'w-12 h-12' };
+  return <div className={`${s[size]} border-2 border-warm-200 border-t-accent rounded-full animate-spin-slow`} />;
+};
+
+const QuantityControl = ({ quantity, onChange, min = 1, max = 99 }) => (
+  <div className="flex items-center border border-warm-300 rounded-md overflow-hidden">
+    <button onClick={() => onChange(Math.max(min, quantity - 1))} className="px-3 py-1.5 text-warm-500 hover:text-warm-800 hover:bg-warm-100 transition-colors" disabled={quantity <= min}>-</button>
+    <span className="px-4 py-1.5 text-sm font-medium text-warm-800 bg-warm-50 min-w-[40px] text-center">{quantity}</span>
+    <button onClick={() => onChange(Math.min(max, quantity + 1))} className="px-3 py-1.5 text-warm-500 hover:text-warm-800 hover:bg-warm-100 transition-colors" disabled={quantity >= max}>+</button>
+  </div>
+);
+
+const EmptyState = ({ icon, title, description, action }) => (
+  <div className="flex flex-col items-center justify-center py-20 text-center">
+    <div className="text-5xl mb-4 text-warm-300">{icon}</div>
+    <h3 className="text-lg font-semibold text-warm-700 mb-2">{title}</h3>
+    <p className="text-sm text-warm-500 mb-6 max-w-sm">{description}</p>
+    {action}
+  </div>
+);
+
+const Toast = ({ message, type = 'success', onClose }) => {
+  useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t); }, [onClose]);
+  const c = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-accent' };
+  return (
+    <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] ${c[type]} text-white px-6 py-3 rounded-lg shadow-2xl animate-slide-up flex items-center gap-3`}>
+      <span className="text-sm font-medium">{message}</span>
+      <button onClick={onClose} className="text-white/70 hover:text-white"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+  );
+};
+
+// SNS Share Buttons
+const ShareButtons = ({ url, title, imageUrl }) => {
+  const encodedUrl = encodeURIComponent(url);
+  const encodedTitle = encodeURIComponent(title);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-warm-500 mr-1">공유</span>
+      <a href={`https://social-plugins.line.me/lineit/share?url=${encodedUrl}`} target="_blank" rel="noopener noreferrer"
+        className="w-8 h-8 flex items-center justify-center rounded-full bg-[#06C755] text-white text-xs font-bold hover:opacity-80 transition-opacity">L</a>
+      <a href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer"
+        className="w-8 h-8 flex items-center justify-center rounded-full bg-black text-white text-xs font-bold hover:opacity-80 transition-opacity">X</a>
+      <button onClick={() => { if (window.Kakao && window.Kakao.Share) { window.Kakao.Share.sendDefault({ objectType:'feed', content:{ title, imageUrl, link:{ webUrl: url } } }); } else { navigator.clipboard.writeText(url); } }}
+        className="w-8 h-8 flex items-center justify-center rounded-full bg-[#FEE500] text-[#3C1E1E] text-xs font-bold hover:opacity-80 transition-opacity">K</button>
+    </div>
+  );
+};
+
+// ========================================
+// Router
+// ========================================
+const RouterContext = createContext({ path: 'home', params: {}, navigate: () => {} });
+
+const matchRoute = (pattern, path) => {
+  const pp = pattern.split('/'), cp = path.split('/');
+  if (pp.length !== cp.length) return null;
+  const params = {};
+  for (let i = 0; i < pp.length; i++) { if (pp[i].startsWith(':')) params[pp[i].slice(1)] = cp[i]; else if (pp[i] !== cp[i]) return null; }
+  return params;
+};
+
+const Router = ({ children }) => {
+  const getHash = () => window.location.hash.slice(1) || 'home';
+  const [fullPath, setFullPath] = useState(getHash);
+  useEffect(() => { const h = () => setFullPath(getHash()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
+  const navigate = useCallback((to) => { window.location.hash = to; }, []);
+  const path = useMemo(() => fullPath.split('?')[0], [fullPath]);
+  const query = useMemo(() => fullPath.split('?')[1] || '', [fullPath]);
+  const value = useMemo(() => ({ path, query, fullPath, navigate, params: {} }), [path, query, fullPath, navigate]);
+  return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
+};
+
+const useRouter = () => useContext(RouterContext);
+const useParams = (pattern) => { const { path } = useRouter(); return useMemo(() => matchRoute(pattern, path) || {}, [pattern, path]); };
+const Link = ({ to, children, className = '', ...props }) => <a href={`#${to}`} className={className} {...props}>{children}</a>;
+
+const Routes = ({ children }) => {
+  const { path } = useRouter();
+  let match = null;
+  React.Children.forEach(children, (child) => {
+    if (match || !child?.props?.path) return;
+    const params = matchRoute(child.props.path, path);
+    if (params) match = { element: child.props.element, params };
+  });
+  if (match) return typeof match.element === 'function' ? match.element(match.params) : match.element;
+  const def = React.Children.toArray(children).find(c => c?.props?.default);
+  return def ? def.props.element : null;
+};
+const Route = () => null;
+
+// ========================================
+// App Context
+// ========================================
+const AppContext = createContext();
+
+const AppProvider = ({ children }) => {
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('jung_cart') || '[]'); } catch { return []; } });
+  const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('jung_user') || 'null'); } catch { return null; } });
+  const [token, setToken] = useState(() => localStorage.getItem('jung_token') || null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => { if (!token) localStorage.setItem('jung_cart', JSON.stringify(cart)); }, [cart, token]);
+  useEffect(() => { localStorage.setItem('jung_user', JSON.stringify(user)); }, [user]);
+  useEffect(() => { if (token) localStorage.setItem('jung_token', token); else localStorage.removeItem('jung_token'); }, [token]);
+
+  useEffect(() => {
+    if (token) {
+      apiFetch('/api/cart').then(res => {
+        if (res.success) setCart(res.data.map(serverCartToClient));
+      });
+    }
+  }, []);
+
+  const addToCart = useCallback((product, quantity = 1) => {
+    setCart(prev => {
+      const existing = prev.find(i => i.product_id === product.id);
+      if (existing) return prev.map(i => i.product_id === product.id ? { ...i, quantity: i.quantity + quantity } : i);
+      return [...prev, { product_id: product.id, name: product.name, name_jp: product.name_jp, price: product.price, image_url: product.image_url, quantity, cartId: generateId(), stock: product.stock }];
+    });
+    showToast('장바구니에 추가되었습니다');
+    if (localStorage.getItem('jung_token')) {
+      apiFetch('/api/cart', { method: 'POST', body: JSON.stringify({ product_id: product.id, quantity }) })
+        .then(() => apiFetch('/api/cart'))
+        .then(res => { if (res.success) setCart(res.data.map(serverCartToClient)); });
+    }
+  }, []);
+
+  const removeFromCart = useCallback((cartId) => {
+    setCart(prev => prev.filter(i => i.cartId !== cartId));
+    if (localStorage.getItem('jung_token')) apiFetch('/api/cart/' + cartId, { method: 'DELETE' });
+  }, []);
+  const updateCartQuantity = useCallback((cartId, qty) => {
+    if (qty < 1) return;
+    setCart(prev => prev.map(i => i.cartId === cartId ? { ...i, quantity: qty } : i));
+    if (localStorage.getItem('jung_token')) apiFetch('/api/cart/' + cartId, { method: 'PUT', body: JSON.stringify({ quantity: qty }) });
+  }, []);
+  const clearCart = useCallback(() => setCart([]), []);
+  const cartTotal = useMemo(() => cart.reduce((s, i) => s + i.price * i.quantity, 0), [cart]);
+  const cartCount = useMemo(() => cart.reduce((s, i) => s + i.quantity, 0), [cart]);
+  const showToast = useCallback((message, type = 'success') => setToast({ message, type, id: Date.now() }), []);
+
+  const login = useCallback(async (userData, tkn) => {
+    setUser(userData); setToken(tkn);
+    showToast(userData.name + '님, 환영합니다!');
+    localStorage.setItem('jung_token', tkn);
+    localStorage.setItem('jung_user', JSON.stringify(userData));
+    const guestCart = JSON.parse(localStorage.getItem('jung_cart') || '[]');
+    if (guestCart.length > 0) {
+      await Promise.all(guestCart.map(item =>
+        apiFetch('/api/cart', { method: 'POST', body: JSON.stringify({ product_id: item.product_id, quantity: item.quantity }) })
+      ));
+    }
+    const res = await apiFetch('/api/cart');
+    if (res.success) setCart(res.data.map(serverCartToClient));
+    localStorage.removeItem('jung_cart');
+  }, [showToast]);
+
+  const logout = useCallback(() => {
+    setUser(null); setToken(null); setCart([]);
+    localStorage.removeItem('jung_cart');
+    localStorage.removeItem('jung_user');
+    localStorage.removeItem('jung_token');
+    showToast('로그아웃 되었습니다', 'info');
+  }, [showToast]);
+
+  const value = useMemo(() => ({
+    cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, cartCount,
+    user, token, login, logout, toast, showToast,
+  }), [cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, cartCount, user, token, login, logout, toast, showToast]);
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+};
+const useApp = () => useContext(AppContext);
+
+// ========================================
+// Header
+// ========================================
+const Header = () => {
+  const { cartCount, user, logout } = useApp();
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  useEffect(() => { const h = () => setScrolled(window.scrollY > 20); window.addEventListener('scroll', h); return () => window.removeEventListener('scroll', h); }, []);
+
+  return (
+    <header className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm' : 'bg-warm-50'}`}>
+      {/* Promo Banner */}
+      <div className="bg-accent text-white text-center py-1.5 text-xs tracking-wide">
+        5만원 이상 구매 시 무료배송 | 일본 직수입 정품 보장
+      </div>
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="flex items-center justify-between h-16">
+          <Link to="home" className="flex items-center gap-2">
+            <span className="font-serif text-2xl font-bold text-warm-900 tracking-tight">JUNG</span>
+            <span className="text-xs text-warm-500 hidden sm:inline">정 | 일본 생활용품</span>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-8">
+            {CATEGORIES.slice(1).map(c => (
+              <Link key={c.key} to={`products?category=${c.key}`} className="text-sm text-warm-600 hover:text-accent transition-colors">
+                {c.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <Link to="products" className="text-warm-600 hover:text-accent p-2 transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            </Link>
+            <Link to="cart" className="relative text-warm-600 hover:text-accent p-2 transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/></svg>
+              {cartCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-accent text-white text-[10px] font-bold rounded-full flex items-center justify-center">{cartCount}</span>}
+            </Link>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link to={user.role === 'admin' ? 'admin' : 'mypage'} className="text-sm text-warm-600 hover:text-accent transition-colors hidden sm:inline">
+                  {user.name}님
+                </Link>
+                <button onClick={logout} className="text-xs text-warm-400 hover:text-warm-600 transition-colors">로그아웃</button>
+              </div>
+            ) : (
+              <Link to="login" className="text-sm text-warm-600 hover:text-accent transition-colors">로그인</Link>
+            )}
+            <button onClick={() => setMobileMenu(!mobileMenu)} className="md:hidden text-warm-600 p-2">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      {mobileMenu && (
+        <div className="md:hidden bg-white border-t border-warm-200 py-4 px-4 animate-fade-in">
+          {CATEGORIES.slice(1).map(c => (
+            <a key={c.key} href={`#products?category=${c.key}`} onClick={() => setMobileMenu(false)}
+              className="block py-3 text-sm text-warm-700 hover:text-accent border-b border-warm-100">{c.label} <span className="text-warm-400 text-xs ml-1">{c.labelJp}</span></a>
+          ))}
+          <a href="#order-lookup" onClick={() => setMobileMenu(false)} className="block py-3 text-sm text-warm-500 hover:text-accent">비회원 주문조회</a>
+        </div>
+      )}
+    </header>
+  );
+};
+
+const Footer = () => (
+  <footer className="bg-warm-800 text-warm-300 mt-20">
+    <div className="max-w-6xl mx-auto px-4 py-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div>
+          <h3 className="font-serif text-xl text-white mb-3">JUNG <span className="text-sm font-sans text-warm-400">정</span></h3>
+          <p className="text-sm text-warm-400 leading-relaxed">엄선된 일본 생활용품을 직수입합니다.<br />일본의 일상을 당신의 공간에.</p>
+        </div>
+        <div>
+          <h4 className="text-sm font-medium text-white mb-3">고객센터</h4>
+          <p className="text-sm text-warm-400">평일 10:00 - 18:00</p>
+          <p className="text-sm text-warm-400">점심 12:00 - 13:00</p>
+          <p className="text-sm text-warm-400 mt-2">contact@jung-shop.kr</p>
+        </div>
+        <div>
+          <h4 className="text-sm font-medium text-white mb-3">바로가기</h4>
+          <div className="space-y-2">
+            <a href="#products" className="block text-sm text-warm-400 hover:text-white transition-colors">전체 상품</a>
+            <a href="#order-lookup" className="block text-sm text-warm-400 hover:text-white transition-colors">비회원 주문조회</a>
+          </div>
+        </div>
+      </div>
+      <div className="border-t border-warm-700 mt-8 pt-6 text-center text-xs text-warm-500">
+        &copy; 2025 JUNG. All rights reserved.
+      </div>
+    </div>
+  </footer>
+);
+
+// LINE Floating Button
+const LineFloatingButton = () => (
+  <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer"
+    className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#06C755] text-white rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-transform"
+    title="LINE으로 문의하기">
+    <svg className="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 5.82 2 10.5c0 2.93 1.95 5.5 4.87 7.14-.19.69-.69 2.58-.79 2.98-.13.48.17.47.37.34.15-.1 2.44-1.66 3.44-2.34.68.1 1.39.15 2.11.15 5.52 0 10-3.82 10-8.5S17.52 2 12 2z"/></svg>
+  </a>
+);
+
+// ========================================
+// Pages
+// ========================================
+
+// --- HomePage ---
+const HomePage = () => {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { navigate } = useRouter();
+
+  useEffect(() => {
+    apiFetch('/api/products').then(res => { if (res.success) setProducts(res.data); setLoading(false); }).catch(() => setLoading(false));
+  }, []);
+
+  const newArrivals = products.slice(-4).reverse();
+  const bestSellers = products.filter(p => p.price >= 25000).slice(0, 4);
+
+  return (
+    <div className="animate-fade-in">
+      {/* Hero */}
+      <section className="relative bg-warm-100 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 py-24 md:py-32 text-center">
+          <p className="text-xs tracking-[0.3em] text-warm-500 mb-4 uppercase">Japanese Daily Goods</p>
+          <h1 className="font-serif text-4xl md:text-6xl text-warm-900 mb-4 leading-tight">일본의 일상을 담다</h1>
+          <p className="text-warm-500 text-base md:text-lg mb-8 max-w-lg mx-auto">엄선된 일본 생활용품을 직수입합니다</p>
+          <Button variant="primary" size="lg" onClick={() => navigate('products')}>쇼핑하기</Button>
+        </div>
+      </section>
+
+      {/* Promo Banner */}
+      <section className="bg-accent/10 py-4">
+        <div className="max-w-6xl mx-auto px-4 flex flex-wrap justify-center gap-6 text-sm text-accent">
+          <span>🎌 일본 직수입 정품</span>
+          <span>📦 5만원 이상 무료배송</span>
+          <span>🔄 7일 이내 교환/반품</span>
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="max-w-6xl mx-auto px-4 py-16">
+        <h2 className="font-serif text-2xl text-warm-900 text-center mb-10">카테고리</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {CATEGORIES.slice(1).map(c => (
+            <a key={c.key} href={`#products?category=${c.key}`}
+              className="group bg-white rounded-lg p-6 text-center border border-warm-200 hover:border-accent hover:shadow-md transition-all">
+              <p className="font-serif text-lg text-warm-800 group-hover:text-accent transition-colors">{c.label}</p>
+              <p className="text-xs text-warm-400 mt-1">{c.labelJp}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* New Arrivals */}
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="font-serif text-2xl text-warm-900">신상품</h2>
+          <Link to="products" className="text-sm text-accent hover:underline">전체보기 →</Link>
+        </div>
+        {loading ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[1,2,3,4].map(i => <div key={i} className="aspect-square animate-shimmer rounded-lg" />)}</div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {newArrivals.map(p => <ProductCard key={p.id} product={p} badge="NEW" />)}
+          </div>
+        )}
+      </section>
+
+      {/* Best Sellers */}
+      <section className="max-w-6xl mx-auto px-4 py-12">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="font-serif text-2xl text-warm-900">베스트</h2>
+          <Link to="products" className="text-sm text-accent hover:underline">전체보기 →</Link>
+        </div>
+        {!loading && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {bestSellers.map(p => <ProductCard key={p.id} product={p} badge="BEST" />)}
+          </div>
+        )}
+      </section>
+
+      {/* Brand Story */}
+      <section className="bg-warm-100 py-16">
+        <div className="max-w-3xl mx-auto px-4 text-center">
+          <h2 className="font-serif text-2xl text-warm-900 mb-4">직수입의 가치</h2>
+          <p className="text-warm-600 leading-relaxed text-sm md:text-base">
+            JUNG은 일본 현지에서 직접 엄선한 생활용품을 합리적인 가격에 소개합니다.<br />
+            하나하나 장인의 손길이 닿은 제품들로, 당신의 일상에 작은 행복을 더해보세요.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+// --- ProductCard ---
+const ProductCard = ({ product, badge }) => {
+  const p = product;
+  return (
+    <a href={`#product/${p.id}`} className="group bg-white rounded-lg overflow-hidden border border-warm-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+      <div className="relative aspect-square bg-warm-100 overflow-hidden">
+        <img src={p.image_url} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+        <div className="absolute top-2 left-2 flex gap-1">
+          {badge === 'NEW' && <Badge variant="new">NEW</Badge>}
+          {badge === 'BEST' && <Badge variant="best">BEST</Badge>}
+          {p.stock <= 10 && <Badge variant="stock">한정 {p.stock}개</Badge>}
+        </div>
+      </div>
+      <div className="p-3">
+        <p className="text-xs text-warm-400 mb-0.5">{p.name_jp}</p>
+        <p className="text-sm text-warm-800 font-medium line-clamp-2 mb-1">{p.name}</p>
+        <p className="text-base font-bold text-warm-900">{formatPrice(p.price)}<span className="text-xs font-normal text-warm-500">원</span></p>
+      </div>
+    </a>
+  );
+};
+
+// --- ProductsPage ---
+const ProductsPage = () => {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [sort, setSort] = useState('default');
+  const { query } = useRouter();
+
+  useEffect(() => {
+    const params = new URLSearchParams(query);
+    const cat = params.get('category');
+    setActiveCategory(cat || 'all');
+  }, [query]);
+
+  useEffect(() => {
+    setLoading(true);
+    let url = '/api/products';
+    const params = [];
+    if (activeCategory !== 'all') params.push('category=' + activeCategory);
+    if (search) params.push('search=' + encodeURIComponent(search));
+    if (params.length) url += '?' + params.join('&');
+
+    apiFetch(url).then(res => { if (res.success) setProducts(res.data); setLoading(false); }).catch(() => setLoading(false));
+  }, [activeCategory, search]);
+
+  const sorted = useMemo(() => {
+    const arr = [...products];
+    if (sort === 'price-asc') arr.sort((a, b) => a.price - b.price);
+    if (sort === 'price-desc') arr.sort((a, b) => b.price - a.price);
+    return arr;
+  }, [products, sort]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 mb-6">상품</h1>
+
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="상품 검색..."
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-warm-300 rounded-md text-warm-800 placeholder-warm-400 focus:border-accent focus:ring-1 focus:ring-accent/30" />
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-warm-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+          </svg>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.map(c => (
+            <button key={c.key} onClick={() => setActiveCategory(c.key)}
+              className={`px-4 py-2 text-sm rounded-full border transition-colors ${activeCategory === c.key ? 'bg-accent text-white border-accent' : 'bg-white text-warm-600 border-warm-300 hover:border-accent'}`}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <select value={sort} onChange={e => setSort(e.target.value)}
+          className="px-3 py-2 text-sm bg-white border border-warm-300 rounded-md text-warm-700">
+          <option value="default">기본 정렬</option>
+          <option value="price-asc">낮은 가격순</option>
+          <option value="price-desc">높은 가격순</option>
+        </select>
+      </div>
+
+      <p className="text-sm text-warm-500 mb-4">{sorted.length}개의 상품</p>
+
+      {loading ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[1,2,3,4,5,6,7,8].map(i => <div key={i} className="aspect-square animate-shimmer rounded-lg" />)}</div>
+      ) : sorted.length === 0 ? (
+        <EmptyState icon="🔍" title="검색 결과가 없습니다" description="다른 키워드로 검색해보세요" />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {sorted.map(p => <ProductCard key={p.id} product={p} />)}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- ProductDetailPage ---
+const ProductDetailPage = () => {
+  const { id } = useParams('product/:id');
+  const [product, setProduct] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const { addToCart, showToast } = useApp();
+  const { navigate } = useRouter();
+
+  useEffect(() => {
+    setLoading(true);
+    apiFetch('/api/products/' + id).then(res => {
+      if (res.success) {
+        setProduct(res.data);
+        apiFetch('/api/products?category=' + res.data.category).then(r => {
+          if (r.success) setRelated(r.data.filter(p => p.id !== res.data.id).slice(0, 4));
+        });
+      }
+      setLoading(false);
+    });
+  }, [id]);
+
+  if (loading) return <div className="flex justify-center py-32"><Spinner size="lg" /></div>;
+  if (!product) return <EmptyState icon="❌" title="상품을 찾을 수 없습니다" description="존재하지 않는 상품입니다" action={<Button onClick={() => navigate('products')}>상품 목록으로</Button>} />;
+
+  const p = product;
+  const shareUrl = window.location.origin + '/#product/' + p.id;
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-sm text-warm-500 mb-6">
+        <Link to="home" className="hover:text-accent">홈</Link>
+        <span>/</span>
+        <Link to="products" className="hover:text-accent">상품</Link>
+        <span>/</span>
+        <span className="text-warm-700">{p.name}</span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+        {/* Image */}
+        <div className="aspect-square bg-warm-100 rounded-lg overflow-hidden">
+          <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+        </div>
+
+        {/* Info */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            {p.stock <= 10 && <Badge variant="stock">한정 {p.stock}개</Badge>}
+            <span className="text-xs text-warm-400">원산지: {p.origin}</span>
+          </div>
+          <p className="text-sm text-warm-400 mb-1">{p.name_jp}</p>
+          <h1 className="text-2xl font-bold text-warm-900 mb-4">{p.name}</h1>
+          <p className="text-3xl font-bold text-warm-900 mb-6">{formatPrice(p.price)}<span className="text-base font-normal text-warm-500 ml-1">원</span></p>
+
+          <p className="text-sm text-warm-600 leading-relaxed mb-4">{p.description}</p>
+          {p.description_jp && <p className="text-sm text-warm-400 leading-relaxed mb-6 italic">{p.description_jp}</p>}
+
+          <div className="flex items-center gap-4 mb-6">
+            <span className="text-sm text-warm-600">수량</span>
+            <QuantityControl quantity={quantity} onChange={setQuantity} max={p.stock} />
+          </div>
+
+          <div className="flex gap-3 mb-6">
+            <Button variant="primary" size="lg" className="flex-1" onClick={() => { addToCart(p, quantity); }}>장바구니 담기</Button>
+            <Button variant="outline" size="lg" className="flex-1" onClick={() => { addToCart(p, quantity); navigate('cart'); }}>바로 구매</Button>
+          </div>
+
+          {/* Share */}
+          <div className="pt-4 border-t border-warm-200">
+            <ShareButtons url={shareUrl} title={`JUNG | ${p.name}`} imageUrl={p.image_url} />
+          </div>
+
+          {/* Shipping Info */}
+          <div className="mt-6 bg-warm-100 rounded-lg p-4 text-sm text-warm-600 space-y-1">
+            <p>📦 5만원 이상 구매 시 무료배송 (미만 시 3,000원)</p>
+            <p>🔄 수령 후 7일 이내 교환/반품 가능</p>
+            <p>🎌 일본 직수입 정품 보장</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Related */}
+      {related.length > 0 && (
+        <section>
+          <h2 className="font-serif text-xl text-warm-900 mb-6">관련 상품</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {related.map(rp => <ProductCard key={rp.id} product={rp} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};
+
+// --- CartPage ---
+const CartPage = () => {
+  const { cart, removeFromCart, updateCartQuantity, cartTotal } = useApp();
+  const { navigate } = useRouter();
+  const shippingFee = cartTotal >= 50000 ? 0 : 3000;
+
+  if (cart.length === 0) {
+    return <EmptyState icon="🛒" title="장바구니가 비어있습니다" description="마음에 드는 상품을 담아보세요"
+      action={<Button onClick={() => navigate('products')}>쇼핑하러 가기</Button>} />;
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 mb-8">장바구니</h1>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-4">
+          {cart.map(item => (
+            <div key={item.cartId} className="flex gap-4 bg-white rounded-lg p-4 border border-warm-200">
+              <a href={`#product/${item.product_id}`} className="w-20 h-20 bg-warm-100 rounded-md overflow-hidden flex-shrink-0">
+                <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+              </a>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-warm-400">{item.name_jp}</p>
+                <p className="text-sm font-medium text-warm-800 truncate">{item.name}</p>
+                <p className="text-sm font-bold text-warm-900 mt-1">{formatPrice(item.price)}원</p>
+                <div className="flex items-center justify-between mt-2">
+                  <QuantityControl quantity={item.quantity} onChange={q => updateCartQuantity(item.cartId, q)} />
+                  <button onClick={() => removeFromCart(item.cartId)} className="text-warm-400 hover:text-red-500 transition-colors">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="bg-white rounded-lg p-6 border border-warm-200 h-fit sticky top-32">
+          <h3 className="font-medium text-warm-900 mb-4">주문 요약</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between text-warm-600"><span>상품 금액</span><span>{formatPrice(cartTotal)}원</span></div>
+            <div className="flex justify-between text-warm-600"><span>배송비</span><span>{shippingFee === 0 ? '무료' : formatPrice(shippingFee) + '원'}</span></div>
+            {shippingFee > 0 && <p className="text-xs text-accent">{formatPrice(50000 - cartTotal)}원 더 구매하면 무료배송!</p>}
+            <div className="border-t border-warm-200 pt-2 flex justify-between font-bold text-warm-900 text-base">
+              <span>합계</span><span>{formatPrice(cartTotal + shippingFee)}원</span>
+            </div>
+          </div>
+          <Button variant="primary" size="lg" className="w-full mt-4" onClick={() => navigate('checkout')}>주문하기</Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- CheckoutPage ---
+const CheckoutPage = () => {
+  const { cart, cartTotal, clearCart, user, showToast } = useApp();
+  const { navigate, path } = useRouter();
+  const shippingFee = cartTotal >= 50000 ? 0 : 3000;
+  const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '', email: user?.email || '', address: '', addressDetail: '' });
+  const [processing, setProcessing] = useState(false);
+
+  // Handle TossPayments success callback
+  useEffect(() => {
+    if (path.startsWith('checkout-success')) {
+      const params = new URLSearchParams(path.split('?')[1] || '');
+      const paymentKey = params.get('paymentKey');
+      const orderId = params.get('orderId');
+      const amount = params.get('amount');
+      if (paymentKey && orderId && amount) {
+        apiFetch('/api/payments/confirm', {
+          method: 'POST',
+          body: JSON.stringify({ paymentKey, orderId, amount: Number(amount) }),
+        }).then(res => {
+          if (res.success) {
+            clearCart();
+            showToast('결제가 완료되었습니다!');
+            navigate(user ? 'mypage' : 'order-lookup');
+          } else {
+            showToast(res.error || '결제 승인에 실패했습니다', 'error');
+            navigate('checkout');
+          }
+        });
+      }
+    }
+    if (path.startsWith('checkout-fail')) {
+      const params = new URLSearchParams(path.split('?')[1] || '');
+      showToast(params.get('message') || '결제가 취소되었습니다', 'error');
+      navigate('checkout');
+    }
+  }, [path]);
+
+  if (cart.length === 0 && !path.startsWith('checkout-success')) {
+    return <EmptyState icon="📦" title="주문할 상품이 없습니다" description="장바구니에 상품을 담아주세요" action={<Button onClick={() => navigate('products')}>쇼핑하러 가기</Button>} />;
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name || !form.phone || !form.address) { showToast('배송 정보를 입력해주세요', 'error'); return; }
+    if (!user && !form.email) { showToast('이메일을 입력해주세요', 'error'); return; }
+    setProcessing(true);
+
+    try {
+      // Create order first
+      const orderData = {
+        items: cart.map(i => ({ product_id: i.product_id, quantity: i.quantity })),
+        shipping_address: form.address + ' ' + form.addressDetail,
+        ...(!user && { guest_email: form.email, guest_name: form.name, guest_phone: form.phone }),
+      };
+      const orderRes = await apiFetch('/api/orders', { method: 'POST', body: JSON.stringify(orderData) });
+      if (!orderRes.success) { showToast(orderRes.error || '주문 생성 실패', 'error'); setProcessing(false); return; }
+
+      const order = orderRes.data;
+      const totalWithShipping = cartTotal + shippingFee;
+
+      // TossPayments
+      const tossPayments = TossPayments(TOSS_CLIENT_KEY);
+      const payment = tossPayments.payment({ customerKey: user ? 'user_' + user.id : 'ANONYMOUS' });
+      await payment.requestPayment({
+        method: 'CARD',
+        amount: { currency: 'KRW', value: totalWithShipping },
+        orderId: order.order_number,
+        orderName: cart.length > 1 ? cart[0].name + ' 외 ' + (cart.length - 1) + '건' : cart[0].name,
+        successUrl: window.location.origin + '/#checkout-success',
+        failUrl: window.location.origin + '/#checkout-fail',
+        customerEmail: form.email || user?.email,
+        customerName: form.name,
+        customerMobilePhone: form.phone,
+      });
+    } catch (err) {
+      if (err.code !== 'USER_CANCEL') showToast('결제 처리 중 오류가 발생했습니다', 'error');
+      setProcessing(false);
+    }
+  };
+
+  if (path.startsWith('checkout-success')) {
+    return <div className="flex justify-center py-32"><Spinner size="lg" /><p className="ml-4 text-warm-600">결제 확인 중...</p></div>;
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 mb-8">주문/결제</h1>
+      <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-white rounded-lg p-6 border border-warm-200">
+              <h3 className="font-medium text-warm-900 mb-4">배송 정보</h3>
+              <div className="space-y-4">
+                <Input label="이름" required value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="수령인 이름" />
+                <Input label="전화번호" required value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} placeholder="010-0000-0000" />
+                {!user && <Input label="이메일" required value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="email@example.com" />}
+                <Input label="주소" required value={form.address} onChange={e => setForm({...form, address: e.target.value})} placeholder="배송지 주소" />
+                <Input label="상세주소" value={form.addressDetail} onChange={e => setForm({...form, addressDetail: e.target.value})} placeholder="동/호수" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg p-6 border border-warm-200">
+              <h3 className="font-medium text-warm-900 mb-4">주문 상품 ({cart.length})</h3>
+              {cart.map(item => (
+                <div key={item.cartId} className="flex items-center gap-3 py-3 border-b border-warm-100 last:border-0">
+                  <div className="w-12 h-12 bg-warm-100 rounded overflow-hidden"><img src={item.image_url} alt={item.name} className="w-full h-full object-cover" /></div>
+                  <div className="flex-1"><p className="text-sm text-warm-800">{item.name}</p><p className="text-xs text-warm-500">{item.quantity}개</p></div>
+                  <p className="text-sm font-medium text-warm-900">{formatPrice(item.price * item.quantity)}원</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg p-6 border border-warm-200 h-fit sticky top-32">
+            <h3 className="font-medium text-warm-900 mb-4">결제 금액</h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between text-warm-600"><span>상품 금액</span><span>{formatPrice(cartTotal)}원</span></div>
+              <div className="flex justify-between text-warm-600"><span>배송비</span><span>{shippingFee === 0 ? '무료' : formatPrice(shippingFee) + '원'}</span></div>
+              <div className="border-t border-warm-200 pt-2 flex justify-between font-bold text-warm-900 text-base">
+                <span>합계</span><span>{formatPrice(cartTotal + shippingFee)}원</span>
+              </div>
+            </div>
+            <Button type="submit" variant="primary" size="lg" className="w-full mt-4" disabled={processing}>
+              {processing ? '처리 중...' : formatPrice(cartTotal + shippingFee) + '원 결제하기'}
+            </Button>
+            {!user && <p className="text-xs text-warm-500 mt-3 text-center">비회원 주문입니다. 주문번호로 조회 가능합니다.</p>}
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+// --- LoginPage ---
+const LoginPage = () => {
+  const [tab, setTab] = useState('login');
+  const [form, setForm] = useState({ email: '', password: '', name: '', phone: '', confirmPassword: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { login } = useApp();
+  const { navigate } = useRouter();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError(''); setLoading(true);
+    const res = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: form.email, password: form.password }) });
+    if (res.success) { login(res.data.user, res.data.token); navigate(res.data.user.role === 'admin' ? 'admin' : 'home'); }
+    else setError(res.error || '로그인에 실패했습니다');
+    setLoading(false);
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (form.password !== form.confirmPassword) { setError('비밀번호가 일치하지 않습니다'); return; }
+    if (form.password.length < 6) { setError('비밀번호는 6자 이상이어야 합니다'); return; }
+    setLoading(true);
+    const res = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ email: form.email, password: form.password, name: form.name, phone: form.phone }) });
+    if (res.success) { login(res.data.user, res.data.token); navigate('home'); }
+    else setError(res.error || '회원가입에 실패했습니다');
+    setLoading(false);
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-16 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 text-center mb-8">JUNG</h1>
+
+      <div className="flex border-b border-warm-200 mb-6">
+        <button onClick={() => setTab('login')} className={`flex-1 py-3 text-sm font-medium transition-colors ${tab === 'login' ? 'text-accent border-b-2 border-accent' : 'text-warm-500'}`}>로그인</button>
+        <button onClick={() => setTab('register')} className={`flex-1 py-3 text-sm font-medium transition-colors ${tab === 'register' ? 'text-accent border-b-2 border-accent' : 'text-warm-500'}`}>회원가입</button>
+      </div>
+
+      {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-4">{error}</div>}
+
+      {tab === 'login' ? (
+        <form onSubmit={handleLogin} className="space-y-4">
+          <Input label="이메일" type="email" required value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="email@example.com" />
+          <Input label="비밀번호" type="password" required value={form.password} onChange={e => setForm({...form, password: e.target.value})} placeholder="비밀번호" />
+          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>{loading ? '로그인 중...' : '로그인'}</Button>
+          <p className="text-center text-sm text-warm-500">
+            <a href="#order-lookup" className="text-accent hover:underline">비회원 주문조회</a>
+          </p>
+        </form>
+      ) : (
+        <form onSubmit={handleRegister} className="space-y-4">
+          <Input label="이름" required value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="이름" />
+          <Input label="이메일" type="email" required value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="email@example.com" />
+          <Input label="비밀번호" type="password" required value={form.password} onChange={e => setForm({...form, password: e.target.value})} placeholder="6자 이상" />
+          <Input label="비밀번호 확인" type="password" required value={form.confirmPassword} onChange={e => setForm({...form, confirmPassword: e.target.value})} placeholder="비밀번호 다시 입력" />
+          <Input label="전화번호 (선택)" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} placeholder="010-0000-0000" />
+          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>{loading ? '가입 중...' : '회원가입'}</Button>
+        </form>
+      )}
+    </div>
+  );
+};
+
+// --- MyPage ---
+const MyPage = () => {
+  const { user, logout } = useApp();
+  const { navigate } = useRouter();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) { navigate('login'); return; }
+    apiFetch('/api/orders').then(res => { if (res.success) setOrders(res.data); setLoading(false); }).catch(() => setLoading(false));
+  }, [user]);
+
+  if (!user) return null;
+
+  const statusLabels = { pending: '주문 접수', paid: '결제 완료', shipping: '배송 중', delivered: '배송 완료', cancelled: '주문 취소' };
+  const statusColors = { pending: 'bg-yellow-100 text-yellow-700', paid: 'bg-blue-100 text-blue-700', shipping: 'bg-purple-100 text-purple-700', delivered: 'bg-green-100 text-green-700', cancelled: 'bg-red-100 text-red-700' };
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 mb-8">마이페이지</h1>
+
+      <div className="bg-white rounded-lg p-6 border border-warm-200 mb-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-lg font-medium text-warm-900">{user.name}</p>
+            <p className="text-sm text-warm-500">{user.email}</p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => { logout(); navigate('home'); }}>로그아웃</Button>
+        </div>
+      </div>
+
+      <h2 className="font-medium text-warm-900 mb-4">주문 내역</h2>
+      {loading ? <div className="flex justify-center py-12"><Spinner /></div> : orders.length === 0 ? (
+        <EmptyState icon="📦" title="주문 내역이 없습니다" description="첫 주문을 해보세요!" action={<Button onClick={() => navigate('products')}>쇼핑하러 가기</Button>} />
+      ) : (
+        <div className="space-y-4">
+          {orders.map(order => (
+            <div key={order.id} className="bg-white rounded-lg p-5 border border-warm-200">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="text-sm font-medium text-warm-900">{order.order_number}</p>
+                  <p className="text-xs text-warm-500">{new Date(order.created_at).toLocaleDateString('ko-KR')}</p>
+                </div>
+                <span className={`px-2 py-1 text-xs font-medium rounded ${statusColors[order.status] || 'bg-gray-100 text-gray-600'}`}>{statusLabels[order.status] || order.status}</span>
+              </div>
+              {order.items?.map(item => (
+                <div key={item.id} className="flex items-center gap-3 py-2 border-t border-warm-100">
+                  <div className="w-10 h-10 bg-warm-100 rounded overflow-hidden"><img src={item.image_url} alt={item.name} className="w-full h-full object-cover" /></div>
+                  <div className="flex-1"><p className="text-sm text-warm-800">{item.name}</p><p className="text-xs text-warm-500">{item.quantity}개</p></div>
+                  <p className="text-sm text-warm-700">{formatPrice(item.price * item.quantity)}원</p>
+                </div>
+              ))}
+              <div className="border-t border-warm-200 pt-3 mt-2 flex justify-between">
+                <span className="text-sm text-warm-600">합계</span>
+                <span className="text-sm font-bold text-warm-900">{formatPrice(order.total_amount + (order.shipping_fee || 0))}원</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- OrderLookupPage ---
+const OrderLookupPage = () => {
+  const [orderNumber, setOrderNumber] = useState('');
+  const [phone, setPhone] = useState('');
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLookup = async (e) => {
+    e.preventDefault();
+    setError(''); setOrder(null); setLoading(true);
+    const res = await apiFetch(`/api/orders/lookup?order_number=${encodeURIComponent(orderNumber)}&phone=${encodeURIComponent(phone)}`);
+    if (res.success) setOrder(res.data);
+    else setError(res.error || '주문을 찾을 수 없습니다');
+    setLoading(false);
+  };
+
+  const statusLabels = { pending: '주문 접수', paid: '결제 완료', shipping: '배송 중', delivered: '배송 완료', cancelled: '주문 취소' };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-16 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 text-center mb-8">비회원 주문조회</h1>
+
+      <form onSubmit={handleLookup} className="space-y-4 mb-8">
+        <Input label="주문번호" required value={orderNumber} onChange={e => setOrderNumber(e.target.value)} placeholder="JUNG-XXXXXXX" />
+        <Input label="전화번호" required value={phone} onChange={e => setPhone(e.target.value)} placeholder="주문 시 입력한 전화번호" />
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>{loading ? '조회 중...' : '주문 조회'}</Button>
+      </form>
+
+      {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded-md mb-4">{error}</div>}
+
+      {order && (
+        <div className="bg-white rounded-lg p-5 border border-warm-200 animate-fade-in">
+          <div className="flex justify-between mb-4">
+            <div>
+              <p className="font-medium text-warm-900">{order.order_number}</p>
+              <p className="text-xs text-warm-500">{new Date(order.created_at).toLocaleDateString('ko-KR')}</p>
+            </div>
+            <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 rounded h-fit">{statusLabels[order.status] || order.status}</span>
+          </div>
+          {order.items?.map(item => (
+            <div key={item.id} className="flex items-center gap-3 py-2 border-t border-warm-100">
+              <div className="w-10 h-10 bg-warm-100 rounded overflow-hidden"><img src={item.image_url} alt={item.name} className="w-full h-full object-cover" /></div>
+              <div className="flex-1"><p className="text-sm text-warm-800">{item.name}</p></div>
+              <p className="text-sm text-warm-700">{formatPrice(item.price * item.quantity)}원</p>
+            </div>
+          ))}
+          <div className="border-t border-warm-200 pt-3 mt-2 flex justify-between font-bold text-warm-900">
+            <span>합계</span><span>{formatPrice(order.total_amount + (order.shipping_fee || 0))}원</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- AdminPage ---
+const AdminPage = () => {
+  const { user, showToast } = useApp();
+  const { navigate } = useRouter();
+  const [tab, setTab] = useState('products');
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editModal, setEditModal] = useState(null);
+  const [productForm, setProductForm] = useState({ name: '', name_jp: '', category: 'kitchen', price: '', description: '', description_jp: '', image_url: '', stock: 100 });
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') { navigate('login'); return; }
+    loadData();
+  }, [user]);
+
+  const loadData = async () => {
+    setLoading(true);
+    const [pRes, oRes] = await Promise.all([apiFetch('/api/products'), apiFetch('/api/admin/orders')]);
+    if (pRes.success) setProducts(pRes.data);
+    if (oRes.success) setOrders(oRes.data);
+    setLoading(false);
+  };
+
+  const handleSaveProduct = async () => {
+    const data = { ...productForm, price: Number(productForm.price), stock: Number(productForm.stock) };
+    if (!data.name || !data.price) { showToast('상품명과 가격은 필수입니다', 'error'); return; }
+
+    const res = editModal === 'new'
+      ? await apiFetch('/api/products', { method: 'POST', body: JSON.stringify(data) })
+      : await apiFetch('/api/products/' + editModal, { method: 'PUT', body: JSON.stringify(data) });
+
+    if (res.success) { showToast(editModal === 'new' ? '상품이 추가되었습니다' : '상품이 수정되었습니다'); setEditModal(null); loadData(); }
+    else showToast(res.error || '저장 실패', 'error');
+  };
+
+  const handleDeleteProduct = async (id) => {
+    if (!confirm('정말 삭제하시겠습니까?')) return;
+    const res = await apiFetch('/api/products/' + id, { method: 'DELETE' });
+    if (res.success) { showToast('삭제되었습니다'); loadData(); }
+    else showToast(res.error || '삭제 실패', 'error');
+  };
+
+  const handleStatusChange = async (orderId, status) => {
+    const res = await apiFetch('/api/orders/' + orderId + '/status', { method: 'PUT', body: JSON.stringify({ status }) });
+    if (res.success) { showToast('상태가 변경되었습니다'); loadData(); }
+    else showToast(res.error || '변경 실패', 'error');
+  };
+
+  if (!user || user.role !== 'admin') return null;
+
+  const statusLabels = { pending: '주문 접수', paid: '결제 완료', shipping: '배송 중', delivered: '배송 완료', cancelled: '주문 취소' };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="font-serif text-3xl text-warm-900 mb-8">관리자</h1>
+
+      <div className="flex border-b border-warm-200 mb-6">
+        <button onClick={() => setTab('products')} className={`py-3 px-6 text-sm font-medium transition-colors ${tab === 'products' ? 'text-accent border-b-2 border-accent' : 'text-warm-500'}`}>상품 관리</button>
+        <button onClick={() => setTab('orders')} className={`py-3 px-6 text-sm font-medium transition-colors ${tab === 'orders' ? 'text-accent border-b-2 border-accent' : 'text-warm-500'}`}>주문 관리</button>
+      </div>
+
+      {loading ? <div className="flex justify-center py-12"><Spinner /></div> : tab === 'products' ? (
+        <div>
+          <div className="flex justify-end mb-4">
+            <Button size="sm" onClick={() => { setProductForm({ name: '', name_jp: '', category: 'kitchen', price: '', description: '', description_jp: '', image_url: '', stock: 100 }); setEditModal('new'); }}>+ 상품 추가</Button>
+          </div>
+          <div className="bg-white rounded-lg border border-warm-200 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-warm-100"><tr>
+                <th className="px-4 py-3 text-left text-warm-600">ID</th>
+                <th className="px-4 py-3 text-left text-warm-600">상품명</th>
+                <th className="px-4 py-3 text-left text-warm-600">카테고리</th>
+                <th className="px-4 py-3 text-right text-warm-600">가격</th>
+                <th className="px-4 py-3 text-right text-warm-600">재고</th>
+                <th className="px-4 py-3 text-center text-warm-600">관리</th>
+              </tr></thead>
+              <tbody>
+                {products.map(p => (
+                  <tr key={p.id} className="border-t border-warm-100 hover:bg-warm-50">
+                    <td className="px-4 py-3 text-warm-500">{p.id}</td>
+                    <td className="px-4 py-3 text-warm-800">{p.name} <span className="text-warm-400 text-xs">{p.name_jp}</span></td>
+                    <td className="px-4 py-3 text-warm-600">{p.category}</td>
+                    <td className="px-4 py-3 text-right text-warm-800">{formatPrice(p.price)}원</td>
+                    <td className="px-4 py-3 text-right text-warm-800">{p.stock}</td>
+                    <td className="px-4 py-3 text-center">
+                      <button onClick={() => { setProductForm({ name: p.name, name_jp: p.name_jp || '', category: p.category, price: p.price, description: p.description || '', description_jp: p.description_jp || '', image_url: p.image_url || '', stock: p.stock }); setEditModal(p.id); }}
+                        className="text-accent hover:underline mr-3">수정</button>
+                      <button onClick={() => handleDeleteProduct(p.id)} className="text-red-500 hover:underline">삭제</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-lg border border-warm-200 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-warm-100"><tr>
+              <th className="px-4 py-3 text-left text-warm-600">주문번호</th>
+              <th className="px-4 py-3 text-left text-warm-600">주문자</th>
+              <th className="px-4 py-3 text-right text-warm-600">금액</th>
+              <th className="px-4 py-3 text-left text-warm-600">일시</th>
+              <th className="px-4 py-3 text-center text-warm-600">상태</th>
+            </tr></thead>
+            <tbody>
+              {orders.map(o => (
+                <tr key={o.id} className="border-t border-warm-100 hover:bg-warm-50">
+                  <td className="px-4 py-3 text-warm-800 font-mono text-xs">{o.order_number}</td>
+                  <td className="px-4 py-3 text-warm-700">{o.guest_name || '회원'} {o.guest_phone && <span className="text-warm-400 text-xs">{o.guest_phone}</span>}</td>
+                  <td className="px-4 py-3 text-right text-warm-800">{formatPrice(o.total_amount)}원</td>
+                  <td className="px-4 py-3 text-warm-500 text-xs">{new Date(o.created_at).toLocaleString('ko-KR')}</td>
+                  <td className="px-4 py-3 text-center">
+                    <select value={o.status} onChange={e => handleStatusChange(o.id, e.target.value)}
+                      className="text-xs border border-warm-300 rounded px-2 py-1 bg-white text-warm-700">
+                      {Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Product Edit Modal */}
+      <Modal isOpen={editModal !== null} onClose={() => setEditModal(null)} title={editModal === 'new' ? '상품 추가' : '상품 수정'} size="xl">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="상품명 (한국어)" required value={productForm.name} onChange={e => setProductForm({...productForm, name: e.target.value})} />
+            <Input label="상품명 (일본어)" value={productForm.name_jp} onChange={e => setProductForm({...productForm, name_jp: e.target.value})} />
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-warm-700 mb-1.5">카테고리</label>
+              <select value={productForm.category} onChange={e => setProductForm({...productForm, category: e.target.value})}
+                className="w-full px-4 py-3 bg-white border border-warm-300 rounded-md text-warm-800">
+                {CATEGORIES.slice(1).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+              </select>
+            </div>
+            <Input label="가격 (원)" type="number" required value={productForm.price} onChange={e => setProductForm({...productForm, price: e.target.value})} />
+            <Input label="재고" type="number" value={productForm.stock} onChange={e => setProductForm({...productForm, stock: e.target.value})} />
+          </div>
+          <Input label="이미지 URL" value={productForm.image_url} onChange={e => setProductForm({...productForm, image_url: e.target.value})} />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-warm-700 mb-1.5">설명 (한국어)</label>
+              <textarea value={productForm.description} onChange={e => setProductForm({...productForm, description: e.target.value})} rows={3}
+                className="w-full px-4 py-3 bg-white border border-warm-300 rounded-md text-warm-800 resize-none" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-warm-700 mb-1.5">설명 (일본어)</label>
+              <textarea value={productForm.description_jp} onChange={e => setProductForm({...productForm, description_jp: e.target.value})} rows={3}
+                className="w-full px-4 py-3 bg-white border border-warm-300 rounded-md text-warm-800 resize-none" />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="ghost" onClick={() => setEditModal(null)}>취소</Button>
+            <Button onClick={handleSaveProduct}>저장</Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+// ========================================
+// App
+// ========================================
+const App = () => {
+  const { toast, showToast } = useApp();
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1 pt-[88px]">
+        <Routes>
+          <Route path="home" element={<HomePage />} />
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="product/:id" element={<ProductDetailPage />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="checkout-success" element={<CheckoutPage />} />
+          <Route path="checkout-fail" element={<CheckoutPage />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="mypage" element={<MyPage />} />
+          <Route path="order-lookup" element={<OrderLookupPage />} />
+          <Route path="admin" element={<AdminPage />} />
+          <Route path="home" element={<HomePage />} default />
+        </Routes>
+      </main>
+      <Footer />
+      <LineFloatingButton />
+      {toast && <Toast key={toast.id} message={toast.message} type={toast.type} onClose={() => showToast(null)} />}
+    </div>
+  );
+};
+
+const AppWrapper = () => (
+  <Router>
+    <AppProvider>
+      <App />
+    </AppProvider>
+  </Router>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<AppWrapper />);
+
+  </script>
+</body>
+</html>

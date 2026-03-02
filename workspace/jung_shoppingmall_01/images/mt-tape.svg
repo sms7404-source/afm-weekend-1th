@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFF5F3"/>
+  <g><circle cx="165" cy="190" r="22" fill="#E88878" stroke="#C06050" stroke-width="2"/><circle cx="165" cy="190" r="10" fill="#FFF5F3"/>
+           <circle cx="200" cy="180" r="22" fill="#78B8A8" stroke="#58988A" stroke-width="2"/><circle cx="200" cy="180" r="10" fill="#FFF5F3"/>
+           <circle cx="235" cy="190" r="22" fill="#E8C878" stroke="#C0A050" stroke-width="2"/><circle cx="235" cy="190" r="10" fill="#FFF5F3"/>
+           <circle cx="180" cy="215" r="22" fill="#88A8D8" stroke="#6888B0" stroke-width="2"/><circle cx="180" cy="215" r="10" fill="#FFF5F3"/>
+           <circle cx="220" cy="215" r="22" fill="#D8A8D8" stroke="#B888B8" stroke-width="2"/><circle cx="220" cy="215" r="10" fill="#FFF5F3"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#C06050" font-weight="400">テープ</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#C06050" opacity="0.6">마스킹테이프</text>
+</svg>

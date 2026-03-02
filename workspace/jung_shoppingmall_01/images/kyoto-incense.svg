@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F8F3EE"/>
+  <g><rect x="170" y="150" width="60" height="95" rx="3" fill="#C8A888" stroke="#8A6A5A" stroke-width="2"/>
+           <rect x="175" y="155" width="50" height="85" rx="1" fill="#E8D8C8"/>
+           <line x1="188" y1="170" x2="188" y2="230" stroke="#C8A888" stroke-width="1.5"/>
+           <line x1="196" y1="165" x2="196" y2="230" stroke="#B89878" stroke-width="1.5"/>
+           <line x1="204" y1="168" x2="204" y2="230" stroke="#C8A888" stroke-width="1.5"/>
+           <line x1="212" y1="172" x2="212" y2="230" stroke="#B89878" stroke-width="1.5"/>
+           <path d="M196,150 Q193,140 196,130 Q199,120 196,110" stroke="#C8B8A8" stroke-width="1" fill="none" opacity="0.6"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#8A6A5A" font-weight="400">お香</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#8A6A5A" opacity="0.6">교토 인센스</text>
+</svg>

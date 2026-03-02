@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F5F5F5"/>
+  <g><ellipse cx="175" cy="155" rx="25" ry="35" fill="none" stroke="#555" stroke-width="3"/>
+           <ellipse cx="225" cy="155" rx="25" ry="35" fill="none" stroke="#555" stroke-width="3"/>
+           <line x1="185" y1="185" x2="230" y2="260" stroke="#888" stroke-width="4" stroke-linecap="round"/>
+           <line x1="215" y1="185" x2="170" y2="260" stroke="#888" stroke-width="4" stroke-linecap="round"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#666" font-weight="400">はさみ</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#666" opacity="0.6">주방 가위</text>
+</svg>

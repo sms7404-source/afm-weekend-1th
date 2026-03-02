@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F5F8FA"/>
+  <g><rect x="145" y="145" width="110" height="100" rx="6" fill="#B8D4E8" stroke="#6A8FAA" stroke-width="2"/>
+           <rect x="145" y="145" width="110" height="25" rx="6" fill="#A0C4D8" stroke="#6A8FAA" stroke-width="2"/>
+           <line x1="155" y1="185" x2="245" y2="185" stroke="#9ABCD0" stroke-width="1"/>
+           <line x1="155" y1="200" x2="245" y2="200" stroke="#9ABCD0" stroke-width="1"/>
+           <line x1="155" y1="215" x2="245" y2="215" stroke="#9ABCD0" stroke-width="1"/>
+           <line x1="155" y1="230" x2="245" y2="230" stroke="#9ABCD0" stroke-width="1"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#6A8FAA" font-weight="400">タオル</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#6A8FAA" opacity="0.6">이마바리 타올</text>
+</svg>

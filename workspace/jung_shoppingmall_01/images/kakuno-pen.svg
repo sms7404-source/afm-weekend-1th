@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F0F3F7"/>
+  <g><rect x="190" y="130" width="20" height="120" rx="8" fill="#6A8AAA" stroke="#4A6A8A" stroke-width="2"/>
+           <polygon points="195,250 205,250 200,275" fill="#C0C0C0" stroke="#888" stroke-width="1"/>
+           <rect x="188" y="128" width="24" height="8" rx="3" fill="#5A7A9A" stroke="#4A6A8A" stroke-width="1.5"/>
+           <rect x="192" y="165" width="16" height="3" rx="1" fill="#4A6A8A"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#4A6A8A" font-weight="400">万年筆</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#4A6A8A" opacity="0.6">카쿠노 만년필</text>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "jung-shoppingmall-01",
+  "version": "1.0.0",
+  "description": "JUNG - 일본 생활용품 직수입 쇼핑몰",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node server.js --setup"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.18.0"
+  }
+}

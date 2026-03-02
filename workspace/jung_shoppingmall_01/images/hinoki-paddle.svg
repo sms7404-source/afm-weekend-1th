@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFF9F0"/>
+  <g><ellipse cx="200" cy="160" rx="45" ry="55" fill="#DEC49A" stroke="#A0794A" stroke-width="2.5"/>
+           <rect x="193" y="210" width="14" height="70" rx="5" fill="#C4A876" stroke="#A0794A" stroke-width="2"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#A0794A" font-weight="400">しゃもじ</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#A0794A" opacity="0.6">히노키 주걱</text>
+</svg>

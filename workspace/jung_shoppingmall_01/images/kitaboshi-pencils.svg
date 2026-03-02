@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F5F8F0"/>
+  <g><g transform="translate(140,140)">
+             <rect x="0" y="0" width="8" height="80" fill="#E8C848" stroke="#C0A030" stroke-width="0.5"/><polygon points="2,80 6,80 4,92" fill="#F5D080"/>
+             <rect x="14" y="5" width="8" height="80" fill="#48A848" stroke="#308830" stroke-width="0.5"/><polygon points="16,85 20,85 18,97" fill="#80D080"/>
+             <rect x="28" y="2" width="8" height="80" fill="#E86848" stroke="#C04830" stroke-width="0.5"/><polygon points="30,82 34,82 32,94" fill="#F8A898"/>
+             <rect x="42" y="7" width="8" height="80" fill="#4888C8" stroke="#306898" stroke-width="0.5"/><polygon points="44,87 48,87 46,99" fill="#88B8E8"/>
+             <rect x="56" y="3" width="8" height="80" fill="#E8A838" stroke="#C08828" stroke-width="0.5"/><polygon points="58,83 62,83 60,95" fill="#F8D098"/>
+             <rect x="70" y="6" width="8" height="80" fill="#8868A8" stroke="#685898" stroke-width="0.5"/><polygon points="72,86 76,86 74,98" fill="#B8A8D8"/>
+           </g></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#6A8A3A" font-weight="400">鉛筆</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#6A8A3A" opacity="0.6">기타보시 연필</text>
+</svg>

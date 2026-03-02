@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFF8E7"/>
+  <g><rect x="120" y="140" width="160" height="50" rx="8" fill="#C4943A" stroke="#8B6914" stroke-width="2"/>
+           <rect x="120" y="180" width="160" height="50" rx="8" fill="#D4A84A" stroke="#8B6914" stroke-width="2"/>
+           <line x1="200" y1="180" x2="200" y2="230" stroke="#8B6914" stroke-width="1.5"/>
+           <rect x="130" y="135" width="140" height="8" rx="4" fill="#A07828"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#8B6914" font-weight="400">弁当箱</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#8B6914" opacity="0.6">도시락 박스</text>
+</svg>

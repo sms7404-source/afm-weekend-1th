@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F5F5F2"/>
+  <g><rect x="140" y="185" width="120" height="12" rx="6" fill="#C8C8C0" stroke="#999" stroke-width="1.5"/>
+           <rect x="135" y="175" width="130" height="15" rx="4" fill="#D8D8D0" stroke="#999" stroke-width="1.5"/>
+           <ellipse cx="200" cy="165" rx="35" ry="18" fill="#E8DDD0" stroke="#B8A890" stroke-width="1.5"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#999" font-weight="400">石鹸置き</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#999" opacity="0.6">규조토 비누받침</text>
+</svg>

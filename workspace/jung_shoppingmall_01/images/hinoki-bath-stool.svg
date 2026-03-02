@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FFF9F0"/>
+  <g><rect x="150" y="170" width="100" height="12" rx="4" fill="#DEC49A" stroke="#A0794A" stroke-width="2"/>
+           <rect x="155" y="182" width="8" height="55" rx="2" fill="#C4A876" stroke="#A0794A" stroke-width="1.5"/>
+           <rect x="237" y="182" width="8" height="55" rx="2" fill="#C4A876" stroke="#A0794A" stroke-width="1.5"/>
+           <rect x="155" y="232" width="90" height="8" rx="3" fill="#C4A876" stroke="#A0794A" stroke-width="1.5"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#A0794A" font-weight="400">風呂椅子</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#A0794A" opacity="0.6">히노키 욕조 의자</text>
+</svg>

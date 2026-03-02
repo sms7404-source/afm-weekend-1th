@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#FAF7F2"/>
+  <g><rect x="145" y="155" width="110" height="100" rx="12" fill="#E8DCC8" stroke="#A09078" stroke-width="2.5"/>
+           <line x1="155" y1="175" x2="245" y2="175" stroke="#C8B8A0" stroke-width="0.8" stroke-dasharray="8,4"/>
+           <line x1="155" y1="195" x2="245" y2="195" stroke="#C8B8A0" stroke-width="0.8" stroke-dasharray="8,4"/>
+           <line x1="155" y1="215" x2="245" y2="215" stroke="#C8B8A0" stroke-width="0.8" stroke-dasharray="8,4"/>
+           <line x1="155" y1="235" x2="245" y2="235" stroke="#C8B8A0" stroke-width="0.8" stroke-dasharray="8,4"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#A09078" font-weight="400">クッション</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#A09078" opacity="0.6">린넨 쿠션커버</text>
+</svg>

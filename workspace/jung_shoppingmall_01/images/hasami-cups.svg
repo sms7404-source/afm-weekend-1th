@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#F0F5F7"/>
+  <g><path d="M155,170 Q155,230 175,235 L195,235 Q215,230 215,170 Z" fill="#8FAFBF" stroke="#5B7A8A" stroke-width="2"/>
+           <path d="M235,170 Q235,230 255,235 L275,235 Q295,230 295,170 Z" fill="#7A9FAF" stroke="#5B7A8A" stroke-width="2"/>
+           <ellipse cx="185" cy="170" rx="32" ry="8" fill="#A0C5D5" stroke="#5B7A8A" stroke-width="1.5"/>
+           <ellipse cx="265" cy="170" rx="32" ry="8" fill="#90B5C5" stroke="#5B7A8A" stroke-width="1.5"/></g>
+  <text x="200" y="310" text-anchor="middle" font-family="'Noto Serif JP', serif, 'Hiragino Mincho ProN'" font-size="24" fill="#5B7A8A" font-weight="400">湯呑み</text>
+  <text x="200" y="335" text-anchor="middle" font-family="'Noto Sans KR', sans-serif" font-size="12" fill="#5B7A8A" opacity="0.6">하사미야키 찻잔</text>
+</svg>

@@ -720,6 +720,52 @@ app.put('/api/orders/:id/status', adminMiddleware, async (req, res) => {
 });
 
 // -----------------------------------------------------------
+// Admin - Stats / Users
+// -----------------------------------------------------------
+
+app.get('/api/admin/stats', adminMiddleware, async (req, res) => {
+  try {
+    const [todaySales, monthlySales, todayOrders, totalUsers] = await Promise.all([
+      pool.query("SELECT COALESCE(SUM(total_amount),0) as v FROM jung_01_orders WHERE created_at >= CURRENT_DATE AND status != 'cancelled'"),
+      pool.query("SELECT COALESCE(SUM(total_amount),0) as v FROM jung_01_orders WHERE created_at >= date_trunc('month', CURRENT_DATE) AND status != 'cancelled'"),
+      pool.query("SELECT COUNT(*) as v FROM jung_01_orders WHERE created_at >= CURRENT_DATE"),
+      pool.query("SELECT COUNT(*) as v FROM jung_01_users WHERE role='customer'"),
+    ]);
+    res.json({ success: true, data: {
+      todaySales: Number(todaySales.rows[0].v),
+      monthlySales: Number(monthlySales.rows[0].v),
+      todayOrders: Number(todayOrders.rows[0].v),
+      totalUsers: Number(totalUsers.rows[0].v),
+    }});
+  } catch (err) {
+    console.error('GET /api/admin/stats error:', err.message);
+    res.status(500).json({ success: false, error: 'Failed to fetch stats' });
+  }
+});
+
+app.get('/api/admin/users', adminMiddleware, async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT id, email, name, phone, role, created_at FROM jung_01_users ORDER BY created_at DESC');
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to fetch users' });
+  }
+});
+
+app.delete('/api/admin/users/:id', adminMiddleware, async (req, res) => {
+  try {
+    if (String(req.params.id) === String(req.user.id)) {
+      return res.status(403).json({ success: false, error: '자기 자신은 삭제할 수 없습니다' });
+    }
+    const { rows } = await pool.query("DELETE FROM jung_01_users WHERE id = $1 AND role = 'customer' RETURNING *", [req.params.id]);
+    if (rows.length === 0) return res.status(404).json({ success: false, error: '삭제할 수 없는 사용자입니다' });
+    res.json({ success: true, data: rows[0] });
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to delete user' });
+  }
+});
+
+// -----------------------------------------------------------
 // Payment (TossPayments confirmation)
 // -----------------------------------------------------------
 
